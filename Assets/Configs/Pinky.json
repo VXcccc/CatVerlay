@@ -80,7 +80,7 @@
         "name": "DefaultImagePack"
     },
     "misc": {
-        "fps": 120,
+        "fps": 60,
         "obsMode": false,
         "vsync": true
     },

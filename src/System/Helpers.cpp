@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <dwmapi.h>
 #include <filesystem>
+#include <functional>
 #include <libloaderapi.h>
 #include <minwindef.h>
 #include <string>
@@ -43,35 +44,43 @@ void openReleasesPage() {
                SW_SHOW);
 }
 
-void drawErrorInSettings(std::string &error) {
-  static double hideAt = 0.0;
-  static std::string lastError;
+// red color as a default
+void drawTempTextInSettings(TempText &t, const ImVec4 &color,
+                            std::function<void()> onClick) {
 
-  if (error.empty()) {
-    lastError.clear();
-    hideAt = 0.0;
+  if (t.text.empty()) {
+    t.prevText.clear();
+    t.hideAt = 0.0;
     return;
   }
-  if (error != lastError) {
-    lastError = error;
-    hideAt = ImGui::GetTime() + Consts::ERROR_DELETE_TIME;
+  if (t.text != t.prevText) {
+    t.prevText = t.text;
+    t.hideAt = ImGui::GetTime() + Consts::ERROR_DELETE_TIME;
   }
-  if (ImGui::GetTime() >= hideAt) {
-    error.clear();
-    lastError.clear();
-    hideAt = 0.0;
+  if (ImGui::GetTime() >= t.hideAt) {
+    t.text.clear();
+    t.prevText.clear();
+    t.hideAt = 0.0;
     return;
   }
 
-  ImVec4 redColor{1, 0.2f, 0.2f, 1};
-  ImGui::PushStyleColor(ImGuiCol_TextLink, redColor);
-  if (ImGui::TextLink(error.c_str())) {
-    std::string clipboardErrorStr{error};
-    // removing last '\n' char
-    clipboardErrorStr.pop_back();
-    ImGui::SetClipboardText(clipboardErrorStr.c_str());
+  ImGui::PushStyleColor(ImGuiCol_TextLink, color);
+  if (ImGui::TextLink(t.text.c_str())) {
+    onClick();
   }
   ImGui::PopStyleColor();
+}
+
+void drawErrorInSettings(TempText &error) {
+  constexpr ImVec4 redColor = {1, 0.2f, 0.2f, 1};
+
+  drawTempTextInSettings(error, redColor, [&error]() {
+    std::string clipboardErrorStr{error.text};
+    // removing last '\n' char
+    if (!clipboardErrorStr.empty() && clipboardErrorStr.back() == '\n')
+      clipboardErrorStr.pop_back();
+    ImGui::SetClipboardText(clipboardErrorStr.c_str());
+  });
 }
 
 void HelpMarker(const char *desc) {

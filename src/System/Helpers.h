@@ -5,6 +5,7 @@
 #include <array>
 #include <exception>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 #include <windows.h>
@@ -40,7 +41,15 @@ std::wstring strToWide(const std::string &str);
 void errorMesBox(const wchar_t *message);
 void errorMesBox(const std::string &str);
 
-void drawErrorInSettings(std::string &error);
+struct TempText {
+  std::string text;
+  std::string prevText;
+  double hideAt{0.0};
+};
+void drawTempTextInSettings(TempText &t, const ImVec4 &color,
+                            std::function<void()> onClick);
+
+void drawErrorInSettings(TempText &error);
 
 void HelpMarker(const char *desc);
 
@@ -69,7 +78,6 @@ std::string getFileCreateError(Helper::FileCreateResult result);
 
 bool isWindowsThemeLight();
 void applyDarkMode(HWND hwnd);
-
 
 bool installDefault(const std::filesystem::path &source,
                     const std::filesystem::path &destination);

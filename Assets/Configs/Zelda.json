@@ -166,7 +166,7 @@
         "name": "DefaultImagePack"
     },
     "misc": {
-        "fps": 120,
+        "fps": 60,
         "obsMode": false,
         "saveOnClose": true,
         "vsync": true
