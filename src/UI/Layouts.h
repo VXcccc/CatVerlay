@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Helpers.h"
 #include "imgui.h"
 #include <array>
 #include <nlohmann/json.hpp>
@@ -100,7 +101,7 @@ struct LayoutEditState {
   bool focusLabelInput{false};
 
   std::string layoutNameInput;
-  std::string layoutNameError{};
+	Helper::TempText layoutNameError{};
 
   bool keysDragged{false};
 

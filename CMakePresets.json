@@ -13,17 +13,18 @@
       }
     },
     {
-      "name": "mingw-debug",
-      "displayName": "MinGW Debug",
+      "name": "debug",
+      "displayName": "Debug",
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "VCPKG_TARGET_TRIPLET": "x64-mingw-dynamic"
+        "VCPKG_TARGET_TRIPLET": "x64-mingw-dynamic",
+        "CATVERLAY_PORTABLE": "OFF"
       }
     },
     {
-      "name": "mingw-release",
-      "displayName": "MinGW Release",
+      "name": "release",
+      "displayName": "Release",
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
@@ -32,21 +33,21 @@
       }
     },
     {
-      "name": "mingw-release-portable",
-      "displayName": "MinGW Release",
-      "inherits": "mingw-release",
+      "name": "release-portable",
+      "displayName": "Release Portable",
+      "inherits": "release",
       "cacheVariables": {
         "CATVERLAY_PORTABLE": "ON"
       }
     }
   ],
   "buildPresets": [
-    { "name": "mingw-debug", "configurePreset": "mingw-debug" },
-    { "name": "mingw-release", "configurePreset": "mingw-release" },
-		{ "name": "mingw-release-portable", "configurePreset": "mingw-release-portable" }
+    { "name": "debug", "configurePreset": "debug" },
+    { "name": "release", "configurePreset": "release" },
+		{ "name": "release-portable", "configurePreset": "release-portable" }
   ], 
 "packagePresets": [
-  { "name": "portable-zip", "configurePreset": "mingw-release-portable", "generators": ["ZIP"] },
-  { "name": "installer",    "configurePreset": "mingw-release", "generators": ["NSIS"] }
+  { "name": "portable-zip", "configurePreset": "release-portable", "generators": ["ZIP"] },
+  { "name": "installer",    "configurePreset": "release", "generators": ["NSIS"] }
 ]
 }

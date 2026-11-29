@@ -1473,10 +1473,10 @@ static void saveLayoutPopup(LayoutEditState &state, AppState &app) {
                 "Do you want to overwrite it?");
 
     if (ImGui::Button("Yes", ImVec2(100, 0))) {
-      state.layoutNameError = Helper::getFileCreateError(
+      state.layoutNameError.text = Helper::getFileCreateError(
           saveLayout(state.layoutNameInput, state.layout));
 
-      if (state.layoutNameError.empty()) {
+      if (state.layoutNameError.text.empty()) {
         refreshLayouts();
 
         if (state.layoutNameInput == app.config.selectedLayout) {
@@ -1531,16 +1531,16 @@ static void drawWindowLayoutOptions(LayoutEditState &state, AppState &app) {
     if (std::filesystem::exists(path)) {
       ImGui::OpenPopup("Save Layout");
     } else {
-      state.layoutNameError = Helper::getFileCreateError(
+      state.layoutNameError.text = Helper::getFileCreateError(
           saveLayout(state.layoutNameInput, state.layout));
 
-      if (state.layoutNameError.empty()) {
+      if (state.layoutNameError.text.empty()) {
         refreshLayouts();
       }
     }
   }
 
-  if (!state.layoutNameError.empty()) {
+  if (!state.layoutNameError.text.empty()) {
     Helper::drawErrorInSettings(state.layoutNameError);
   }
 

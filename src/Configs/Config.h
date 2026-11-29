@@ -171,4 +171,7 @@ void refreshConfigs();
 void LoadActiveConfig(Settings &outConfig);
 bool Apply(const Settings &settings);
 
+bool exportConfig(std::string_view name);
+void drawExportText(Helper::TempText &Export, std::string_view &exportName);
+
 } // namespace Config

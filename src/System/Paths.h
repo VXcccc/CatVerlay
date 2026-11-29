@@ -20,6 +20,7 @@ std::filesystem::path layoutDirectory();
 std::filesystem::path soundsDirectory();
 std::vector<std::filesystem::path> fontsDirectories();
 std::filesystem::path imagesDirectory();
+std::filesystem::path exportsDirectory();
 
 std::filesystem::path getConfigPath(std::string_view name);
 std::filesystem::path getLayoutPath(std::string_view name);
@@ -27,7 +28,8 @@ std::filesystem::path getLayoutPath(std::string_view name);
 std::filesystem::path getSoundPackPath(std::string_view name);
 std::filesystem::path getSoundPackJsonPath(std::string_view name);
 
-std::optional<std::filesystem::path> getFontPath(const std::string& name);
+std::optional<std::filesystem::path> getFontPath(const std::string &name);
+std::filesystem::path getExportedCfgPath(std::string_view name);
 
 std::filesystem::path getImagePackPath(std::string_view name);
 std::filesystem::path getImagePackJson(std::string_view name);
@@ -43,6 +45,7 @@ void openLayoutDirectory();
 void openSoundsDirectory();
 void openFontsDirectory();
 void openImagesDirectory();
+void openExportedCfgDirectory(std::string_view name);
 
 void createAssetsDirectory();
 

@@ -53,6 +53,7 @@ Some features and styles are heavily inspired by the projects below **(check the
 |----------|--------|
 | `Ctrl+R` | Record key |
 | `Ctrl+C` / `Ctrl+V` | Copy / Paste |
+| `Ctrl+D` | Duplicate |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Shift+Z` | Redo |
 | `Delete` | Delete selected |
@@ -99,18 +100,19 @@ git clone --recursive https://github.com/VXcccc/CatVerlay.git
 <details>
 <summary><b>debug build</b></summary>
 
-```bash
-cmake --preset mingw-debug
-cmake --build --preset mingw-debug
 ```
+cmake --preset debug
+cmake --build --preset debug
+```
+If you want to debug portable version add `-DCATVERLAY_PORTABLE=ON`
 </details>
 
 <details>
 <summary><b>release build</b></summary>
 
-```bash
-cmake --preset mingw-release
-cmake --build --preset mingw-release
+```
+cmake --preset release
+cmake --build --preset release
 ```
 </details>
 
@@ -119,17 +121,17 @@ cmake --build --preset mingw-release
 
 Installer:
 
-```bash
-cmake --preset mingw-release
-cmake --build --preset mingw-release
+```
+cmake --preset release
+cmake --build --preset release
 cpack --preset installer
 ```
 
 Portable:
 
-```bash
-cmake --preset mingw-release-portable
-cmake --build --preset mingw-release-portable
+```
+cmake --preset release-portable
+cmake --build --preset release-portable
 cpack --preset portable-zip
 ```
 

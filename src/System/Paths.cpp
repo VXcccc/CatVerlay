@@ -101,6 +101,9 @@ std::filesystem::path configDirectory() { return categoryDirectory("Configs"); }
 std::filesystem::path layoutDirectory() { return categoryDirectory("Layouts"); }
 std::filesystem::path soundsDirectory() { return categoryDirectory("Sounds"); }
 std::filesystem::path imagesDirectory() { return categoryDirectory("Images"); }
+std::filesystem::path exportsDirectory() {
+  return categoryDirectory("Exports");
+}
 
 std::filesystem::path getConfigPath(std::string_view name) {
   return categoryItemPath("Configs", name);
@@ -111,11 +114,15 @@ std::filesystem::path getLayoutPath(std::string_view name) {
 }
 
 std::filesystem::path getSoundPackPath(std::string_view name) {
-  return soundsDirectory() / std::string{name};
+  return soundsDirectory() / name;
 }
 
 std::filesystem::path getSoundPackJsonPath(std::string_view name) {
   return getSoundPackPath(name) / "config.json";
+}
+
+std::filesystem::path getExportedCfgPath(std::string_view name) {
+  return exportsDirectory() / name;
 }
 
 static std::filesystem::path windowsFontsDir() {
@@ -139,7 +146,7 @@ std::optional<std::filesystem::path> getFontPath(const std::string &name) {
 }
 
 std::filesystem::path getImagePackPath(std::string_view name) {
-  return imagesDirectory() / std::string{name};
+  return imagesDirectory() / name;
 }
 
 std::filesystem::path getImagePackJson(std::string_view name) {
@@ -149,13 +156,16 @@ std::filesystem::path getImagePackJson(std::string_view name) {
 bool ensureConfigDirectory() { return ensureCategoryDirectory("Configs"); }
 bool ensureLayoutDirectory() { return ensureCategoryDirectory("Layouts"); }
 bool ensureSoundsDirectory() { return ensureCategoryDirectory("Sounds"); }
-// bool ensureFontsDirectory() { return ensureCategoryDirectory("Fonts"); }
 bool ensureImagesDirectory() { return ensureCategoryDirectory("Images"); }
 
 void openConfigDirectory() { openCategoryDirectory("Configs"); }
 void openLayoutDirectory() { openCategoryDirectory("Layouts"); }
 void openSoundsDirectory() { openCategoryDirectory("Sounds"); }
 void openImagesDirectory() { openCategoryDirectory("Images"); }
+void openExportedCfgDirectory(std::string_view name) {
+  ShellExecute(NULL, L"open", getExportedCfgPath(name).c_str(), NULL, NULL,
+               SW_SHOWDEFAULT);
+}
 
 void openFontsDirectory() {
   if (std::filesystem::exists(getSystemFontsFolder())) {

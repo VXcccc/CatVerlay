@@ -309,10 +309,13 @@ struct SettingsEditState {
   std::size_t currentUITheme{};
 
   std::string configNameInput{};
-  std::string configNameError;
-  std::string layoutDeleteError{};
-  std::string fontError{};
-  std::string loadConfigError{};
+
+  Helper::TempText configNameError;
+  Helper::TempText layoutDeleteError{};
+  Helper::TempText fontError{};
+  Helper::TempText loadConfigError{};
+  Helper::TempText exportTextSucsess{};
+  Helper::TempText exportTextError{};
 
   bool showLayoutEditor{};
 
@@ -340,7 +343,7 @@ void restoreFromConfig(SettingsEditState &state,
   // font
   state.font = prevSettings.font;
   if (!Fonts::canLoad(state.font.name)) {
-    state.loadConfigError += "Missing font: " + state.font.name + '\n';
+    state.loadConfigError.text += "Missing font: " + state.font.name + '\n';
     state.font.name = Fonts::defaultFontName;
   }
   app.config.font = state.font;
@@ -349,12 +352,13 @@ void restoreFromConfig(SettingsEditState &state,
   // layout
   state.selectedLayout = prevSettings.selectedLayout;
   if (!Layouts::loadLayout(state.selectedLayout, app)) {
-    state.loadConfigError += "Missing layout: " + state.selectedLayout + '\n';
+    state.loadConfigError.text +=
+        "Missing layout: " + state.selectedLayout + '\n';
     state.selectedLayout = Layouts::defaultLayoutName;
   }
 
   if (!Sound::loadSoundPack(prevSettings.soundPack.name, app.soundPack)) {
-    state.loadConfigError +=
+    state.loadConfigError.text +=
         "Missing soundPack: " + prevSettings.soundPack.name + '\n';
   }
   Sound::setMasterVolume(prevSettings.soundPack.volume);
@@ -362,7 +366,7 @@ void restoreFromConfig(SettingsEditState &state,
   // image pack
   if (!Images::Load(prevSettings.imagePack.name, app.imagePack)) {
     app.imagePack = prevSettings.imagePack;
-    state.loadConfigError +=
+    state.loadConfigError.text +=
         "Missing image pack: " + prevSettings.imagePack.name + '\n';
   }
   state.imagePack = app.imagePack;
@@ -575,15 +579,15 @@ void drawFontCombo(SettingsEditState &state, AppState &app) {
         if (Fonts::canLoad(name)) {
           state.currentFont = i;
           state.font.name = name;
-          state.fontError.clear();
+          state.fontError.text.clear();
         } else {
-          state.fontError =
+          state.fontError.text =
               "Can't load font \"" + name + "\" (unsupported file)";
         }
       },
       true);
 
-  if (!state.fontError.empty())
+  if (!state.fontError.text.empty())
     Helper::drawErrorInSettings(state.fontError);
 }
 
@@ -933,7 +937,7 @@ void drawLayoutsTab(SettingsEditState &state,
     ImGui::Text("Are you sure you want to delete %s layout",
                 state.selectedLayout.c_str());
     if (ImGui::Button("Yes", ImVec2(100, 0))) {
-      state.layoutDeleteError.clear();
+      state.layoutDeleteError.text.clear();
 
       Layouts::deleteLayout(state.selectedLayout);
       Layouts::refreshLayouts();
@@ -949,7 +953,7 @@ void drawLayoutsTab(SettingsEditState &state,
     ImGui::EndPopup();
   }
 
-  if (!state.layoutDeleteError.empty()) {
+  if (!state.layoutDeleteError.text.empty()) {
     Helper::drawErrorInSettings(state.layoutDeleteError);
   }
 
@@ -1147,19 +1151,19 @@ void drawConfigsSection(SettingsEditState &state, AppState &app) {
   ImGui::InputText("##Config name", &state.configNameInput);
   ImGui::SameLine();
   if (ImGui::Button("Create config")) {
-    state.configNameError =
+    state.configNameError.text =
         Helper::getFileCreateError(Config::Create(state.configNameInput));
-    if (state.configNameError.empty()) {
+    if (state.configNameError.text.empty()) {
       Config::refreshConfigs();
       syncCurrentIndices(state, app);
     }
   }
 
-  if (!state.configNameError.empty()) {
+  if (!state.configNameError.text.empty()) {
     Helper::drawErrorInSettings(state.configNameError);
   }
 
-  if (!state.loadConfigError.empty()) {
+  if (!state.loadConfigError.text.empty()) {
     Helper::drawErrorInSettings(state.loadConfigError);
   }
 
@@ -1173,6 +1177,22 @@ void drawConfigsSection(SettingsEditState &state, AppState &app) {
     Config::refreshConfigs();
     validateCurrentIndex(state.currentConfig, std::size(Config::configs));
   }
+
+  std::string_view selectedCfg{Config::configs[state.currentConfig]};
+  if (ImGui::Button("Export selected config")) {
+    if (Config::exportConfig(selectedCfg)) {
+      state.exportTextSucsess.text =
+          "Exported to: " + Paths::getExportedCfgPath(selectedCfg).string();
+    } else {
+      state.exportTextError.text =
+          "Failed to export: " + std::string{selectedCfg};
+    }
+  }
+
+  if (!state.exportTextSucsess.text.empty())
+    Config::drawExportText(state.exportTextSucsess, selectedCfg);
+  if (!state.exportTextError.text.empty())
+    Helper::drawErrorInSettings(state.exportTextError);
 
   ImGui::Text("Version: v%s", Consts::CATVERLAY_VERSION_STR.c_str());
   ImGui::SameLine();

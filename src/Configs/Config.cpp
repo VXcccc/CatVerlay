@@ -4,6 +4,7 @@
 #include "Hotkeys.h"
 #include "JsonParser.h"
 #include "Paths.h"
+#include <cmath>
 #include <combaseapi.h>
 #include <exception>
 #include <filesystem>
@@ -12,6 +13,7 @@
 #include <string>
 #include <string_view>
 #include <strsafe.h>
+#include <system_error>
 #include <vector>
 #include <windows.h>
 
@@ -124,7 +126,8 @@ bool Load(std::string_view name, Settings &outConfig) {
     const auto j = json::parse(file);
     outConfig = j.get<Settings>();
   } catch (const std::exception &e) {
-    std::string err{e.what()};
+    Helper::TempText err{};
+    err.text = e.what();
     Helper::drawErrorInSettings(err);
     return false;
   }
@@ -132,13 +135,82 @@ bool Load(std::string_view name, Settings &outConfig) {
 }
 
 bool Delete(std::string_view name) {
-  const auto path = Paths::getConfigPath(name);
+  const auto path{Paths::getConfigPath(name)};
 
   if (!std::filesystem::exists(path)) {
     return false;
   }
 
   return std::filesystem::remove(path);
+}
+
+bool exportConfig(std::string_view name) {
+  try {
+    const auto configPath{Paths::getConfigPath(name)};
+    std::ifstream file{configPath};
+    if (!file) {
+      return false;
+    }
+
+    const auto j = json::parse(file);
+    const Settings cfg{j.get<Settings>()};
+
+    const auto exportPath{Paths::exportsDirectory() / name};
+
+    const auto copyTo = [](const std::filesystem::path &from,
+                           const std::filesystem::path &to) {
+      std::error_code ec;
+      std::filesystem::create_directories(to, ec);
+      if (ec) {
+        return false;
+      }
+      std::filesystem::copy(
+          from, to,
+          std::filesystem::copy_options::recursive |
+              std::filesystem::copy_options::overwrite_existing,
+          ec);
+      return !ec;
+    };
+
+    if (!copyTo(configPath, exportPath / "Configs")) {
+      return false;
+    }
+
+    if (const auto fontPath{Paths::getFontPath(cfg.font.name)}) {
+      if (!copyTo(*fontPath, exportPath)) {
+        return false;
+      }
+    }
+
+    if (!copyTo(Paths::getLayoutPath(cfg.selectedLayout),
+                exportPath / "Layouts")) {
+      return false;
+    }
+
+    if (cfg.soundPack.enable &&
+        !copyTo(Paths::getSoundPackPath(cfg.soundPack.name),
+                exportPath / "Sounds" / cfg.soundPack.name)) {
+      return false;
+    }
+
+    if ((cfg.theme.keysImagesDisplay || cfg.theme.mouse.imagesDisplay) &&
+        !copyTo(Paths::getImagePackPath(cfg.imagePack.name),
+                exportPath / "Images" / cfg.imagePack.name)) {
+      return false;
+    }
+
+    return true;
+  } catch (const std::exception &) {
+    return false;
+  }
+}
+
+void drawExportText(Helper::TempText &Export, std::string_view &exportName) {
+  constexpr ImVec4 whiteColor{1.0f, 1.0f, 1.0f, 1.0f};
+
+  Helper::drawTempTextInSettings(Export, whiteColor, [&exportName]() {
+    Paths::openExportedCfgDirectory(exportName);
+  });
 }
 
 } // namespace Config
