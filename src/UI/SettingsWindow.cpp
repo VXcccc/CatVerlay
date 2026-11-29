@@ -128,13 +128,13 @@ bool Create(HINSTANCE hInstance, ID3D11Device *device,
   wc.style = CS_CLASSDC;
   wc.lpfnWndProc = WndProc;
   wc.hInstance = hInstance;
-  wc.lpszClassName = L"CatBoardSettingsClass";
+  wc.lpszClassName = L"CatVerlaySettingsClass";
   wc.hIcon = static_cast<HICON>(LoadImage(hInstance, MAKEINTRESOURCE(IDI_ICON1),
                                           IMAGE_ICON, 0, 0,
                                           LR_DEFAULTSIZE | LR_SHARED));
   ::RegisterClassExW(&wc);
 
-  s_hwnd = ::CreateWindowExW(0, wc.lpszClassName, L"CatBoard Settings",
+  s_hwnd = ::CreateWindowExW(0, wc.lpszClassName, L"CatVerlay Settings",
                              WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
                              900, 600, nullptr, nullptr, hInstance, nullptr);
 
@@ -370,7 +370,7 @@ void restoreFromConfig(SettingsEditState &state,
 }
 
 Config::Settings buildSettings(const SettingsEditState &state) {
-  return {Consts::CATBOARD_VERSION,
+  return {Consts::CATVERLAY_VERSION,
           state.theme,
           state.selectedLayout,
           Config::SoundPackSelection{
@@ -758,7 +758,7 @@ void drawMouseSection(SettingsEditState &state) {
 
       drawTrailStyleCombo(state, Helper::extractNames(Mouse::trailStyles));
 
-      if (mouse.style.type == Mouse::Type::CatBoard) {
+      if (mouse.style.type == Mouse::Type::CatVerlay) {
         Helper::SliderFloat("Trail fade time", state.theme.mouse.fadeTime, 0.0f,
                             3.0f);
       }
@@ -1174,7 +1174,7 @@ void drawConfigsSection(SettingsEditState &state, AppState &app) {
     validateCurrentIndex(state.currentConfig, std::size(Config::configs));
   }
 
-  ImGui::Text("Version: v%s", Consts::CATBOARD_VERSION_STR.c_str());
+  ImGui::Text("Version: v%s", Consts::CATVERLAY_VERSION_STR.c_str());
   ImGui::SameLine();
   if (ImGui::Button("Open releases page")) {
     Helper::openReleasesPage();

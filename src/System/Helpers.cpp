@@ -22,7 +22,7 @@
 namespace Helper {
 
 [[noreturn]] void fatalError(const wchar_t *message) {
-  MessageBox(NULL, message, L"Catboard Fatal Error", MB_OK | MB_ICONERROR);
+  MessageBox(NULL, message, L"CatVerlay Fatal Error", MB_OK | MB_ICONERROR);
   std::exit(EXIT_FAILURE);
 }
 
@@ -31,7 +31,7 @@ std::wstring strToWide(const std::string &str) {
 }
 
 void errorMesBox(const wchar_t *message) {
-  MessageBox(NULL, message, L"Catboard Error", MB_OK | MB_ICONERROR);
+  MessageBox(NULL, message, L"CatVerlay Error", MB_OK | MB_ICONERROR);
 }
 
 void errorMesBox(const std::string &str) {
@@ -39,7 +39,7 @@ void errorMesBox(const std::string &str) {
 }
 
 void openReleasesPage() {
-  ShellExecute(0, 0, L"https://github.com/VXcccc/CatBoard/releases", 0, 0,
+  ShellExecute(0, 0, L"https://github.com/VXcccc/CatVerlay/releases", 0, 0,
                SW_SHOW);
 }
 

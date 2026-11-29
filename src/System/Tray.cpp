@@ -65,7 +65,7 @@ NOTIFYICONDATA init(HWND hwnd, HINSTANCE hInstance) {
   nid.uCallbackMessage = Consts::WM_TRAYICON;
   nid.hIcon = loadTrayIcon(hInstance);
 
-  StringCchCopy(nid.szTip, ARRAYSIZE(nid.szTip), L"CatBoard");
+  StringCchCopy(nid.szTip, ARRAYSIZE(nid.szTip), L"CatVerlay");
 
   Shell_NotifyIcon(NIM_ADD, &nid);
 
@@ -92,8 +92,8 @@ VOID APIENTRY DisplayContextMenu(HWND hWnd, const AppState &app) {
 
   TrayMenu menu;
   menu.addItem(Consts::ID_TOGGLEOVERLAY,
-               MainWindow::IsVisible() ? L"CatBoard Active"
-                                       : L"CatBoard Hidden",
+               MainWindow::IsVisible() ? L"CatVerlay Active"
+                                       : L"CatVerlay Hidden",
                true, MainWindow::IsVisible(), true);
   menu.addSeparator();
   menu.addItem(Consts::ID_DRAGMODE, L"Drag mode", true, app.dragMode);

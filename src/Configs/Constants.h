@@ -11,10 +11,10 @@
 
 namespace Consts {
 constexpr int CONFIG_VERSION{1};
-constexpr int CATBOARD_VERSION{APP_VERSION_INT};
-inline const std::string CATBOARD_VERSION_STR{APP_VERSION_STR};
+constexpr int CATVERLAY_VERSION{APP_VERSION_INT};
+inline const std::string CATVERLAY_VERSION_STR{APP_VERSION_STR};
 
-#ifdef CATBOARD_PORTABLE
+#ifdef CATVERLAY_PORTABLE
 constexpr bool IS_PORTABLE{true};
 #else
 constexpr bool IS_PORTABLE{false};

@@ -1,4 +1,4 @@
-# Contributing to CatBoard
+# Contributing to CatVerlay
 
 Thanks for your interest in contributing! Everyone is welcome to help.
 
@@ -8,7 +8,7 @@ Just fork the repo, make your changes, and open a pull request. No need to ask f
 
 ## New features
 
-If you want to add a new feature, please discuss it with me **before** you start working on it. Open an [Issue](https://github.com/VXcccc/CatBoard/issues) 
+If you want to add a new feature, please discuss it with me **before** you start working on it. Open an [Issue](https://github.com/VXcccc/CatVerlay/issues) 
 
 This helps avoid wasted work on something that doesnt fit the project.
 

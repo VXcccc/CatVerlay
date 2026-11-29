@@ -59,7 +59,7 @@ getKnownFolder(const KNOWNFOLDERID &id,
 }
 
 std::filesystem::path getAppDataDir() {
-  return getKnownFolder(FOLDERID_RoamingAppData, L"CatBoard");
+  return getKnownFolder(FOLDERID_RoamingAppData, L"CatVerlay");
 }
 std::filesystem::path getUserFontsFolder() {
   return getKnownFolder(FOLDERID_LocalAppData, L"Microsoft\\Windows\\Fonts");

@@ -1,4 +1,4 @@
-// CatBoard
+// CatVerlay
 // Copyright (C) 2026 VXcccc
 //
 // This program is free software: you can redistribute it and/or modify
@@ -18,8 +18,8 @@
 #include <filesystem>
 #include <libloaderapi.h>
 #include <minwindef.h>
-#ifndef DEBUG_CATBOARD
-// #define DEBUG_CATBOARD
+#ifndef DEBUG_CATVERLAY
+// #define DEBUG_CATVERLAY
 #endif
 
 #include "AnalogKeyboard.h"
@@ -178,12 +178,12 @@ public:
 // Main code
 int main(int, char **) {
   // timeBeginPeriod(1);
-#ifdef DEBUG_CATBOARD
+#ifdef DEBUG_CATVERLAY
   initDebugConsole();
 #endif
-  CreateMutexA(0, FALSE, "Local\\CATBOARD");
+  CreateMutexA(0, FALSE, "Local\\CATVERLAY");
   if (GetLastError() == ERROR_ALREADY_EXISTS)
-    Helper::fatalError(L"CatBoard already running");
+    Helper::fatalError(L"CatVerlay already running");
 
   // debug
   // initDebugConsole();
@@ -249,7 +249,7 @@ int main(int, char **) {
                     nullptr,
                     nullptr,
                     nullptr,
-                    L"CatBoard Overlay",
+                    L"CatVerlay",
                     nullptr};
   ::RegisterClassExW(&wc);
 
@@ -263,7 +263,7 @@ int main(int, char **) {
   s_hwnd = ::CreateWindowExW(
       WS_EX_NOREDIRECTIONBITMAP | WS_EX_TRANSPARENT | WS_EX_TOPMOST |
           WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-      wc.lpszClassName, L"CatBoard Overlay", WS_POPUP, pos.x, pos.y,
+      wc.lpszClassName, L"CatVerlay", WS_POPUP, pos.x, pos.y,
       windowWidth, windowHeight, nullptr, nullptr, wc.hInstance, &app);
   // ::SetLayeredWindowAttributes(s_hwnd, RGB(0, 0, 0), 0, LWA_COLORKEY);
 
@@ -530,12 +530,12 @@ int main(int, char **) {
     }
 
     // debug
-#ifdef DEBUG_CATBOARD
+#ifdef DEBUG_CATVERLAY
     // ImGui::Text("Application average %.3f ms/frame (%.1f FPS)",
     //             1000.0f / io.Framerate, io.Framerate);
     ImGui::ShowDemoWindow();
     ImGui::ShowMetricsWindow();
-#endif // !DEBUG_CATBOARD
+#endif // !DEBUG_CATVERLAY
 
     // ImGui::ShowDemoWindow();
 

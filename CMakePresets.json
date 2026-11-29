@@ -36,7 +36,7 @@
       "displayName": "MinGW Release",
       "inherits": "mingw-release",
       "cacheVariables": {
-        "CATBOARD_PORTABLE": "ON"
+        "CATVERLAY_PORTABLE": "ON"
       }
     }
   ],

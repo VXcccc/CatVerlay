@@ -40,7 +40,7 @@ struct RectBounds {
 } // namespace
 
 const std::array<MouseStyle, static_cast<std::size_t>(Type::maxMouseStyles)>
-    mouseStyles{{{"CatBoard", Type::CatBoard},
+    mouseStyles{{{"CatVerlay", Type::CatVerlay},
                  {"NohBoard", Type::NohBoard},
                  {"Wrap", Type::Wrap},
                  {"Pan", Type::Pan}}};
@@ -51,7 +51,7 @@ const std::array<TrailStyle,
         {{"Circle", TrailType::Circle}, {"Catmull", TrailType::Catmull}}};
 
 bool isTypeCircle(Mouse::Type type) {
-  return (type == Type::CatBoard || type == Type::NohBoard);
+  return (type == Type::CatVerlay || type == Type::NohBoard);
 }
 bool isTypeRect(Mouse::Type type) {
   return (type == Type::Wrap || type == Type::Pan);
@@ -761,7 +761,7 @@ void renderMouseIndicator(const ImVec2 &center,
   const auto &mouseState{app.mouse};
 
   switch (mouseStyleType) {
-  case Type::CatBoard:
+  case Type::CatVerlay:
     renderDefaultIndicator(center, mouse, mouseState);
     break;
   case Type::NohBoard:

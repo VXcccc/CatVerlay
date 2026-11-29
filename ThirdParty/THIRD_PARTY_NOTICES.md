@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-CatBoard uses the following third-party libraries.
+CatVerlay uses the following third-party libraries.
 
 ## Dear ImGui
 

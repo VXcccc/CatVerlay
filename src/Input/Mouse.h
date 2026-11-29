@@ -19,11 +19,11 @@ struct Overlay;
 
 namespace Mouse {
 
-enum class Type { CatBoard, NohBoard, Wrap, Pan, maxMouseStyles };
+enum class Type { CatVerlay, NohBoard, Wrap, Pan, maxMouseStyles };
 
 struct MouseStyle {
-  std::string name{"CatBoard"};
-  Type type{Type::CatBoard};
+  std::string name{"CatVerlay"};
+  Type type{Type::CatVerlay};
 };
 
 extern const std::array<MouseStyle,

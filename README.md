@@ -4,18 +4,18 @@
   <img src="Resource/icon.ico" alt="icon" width="200">
 </a>
   <br>
-  <b>Catboard</b>
+  <b>CatVerlay</b>
   <br>
 </h1>
 
-<h4 align="center"><b>CatBoard is the next-gen input overlay written in C++ via ImGui, that rendered directly on your screen</b>
+<h4 align="center"><b>CatVerlay is the next-gen input overlay written in C++ via ImGui, that rendered directly on your screen</b>
 </h4>
 
 <div align="center">
 
-[![Release](https://img.shields.io/github/v/release/VXcccc/CatBoard?style=flat-square&color=5BCEFA)](https://github.com/VXcccc/CatBoard/releases)
-[![Downloads](https://img.shields.io/github/downloads/VXcccc/CatBoard/total?label=downloads&style=flat-square&color=F5A9B8)](https://github.com/VXcccc/CatBoard/releases)
-[![License](https://img.shields.io/github/license/VXcccc/CatBoard?style=flat-square&color=FFFFFF)](https://github.com/VXcccc/CatBoard/blob/main/LICENSE)
+[![Release](https://img.shields.io/github/v/release/VXcccc/CatVerlay?style=flat-square&color=5BCEFA)](https://github.com/VXcccc/CatVerlay/releases)
+[![Downloads](https://img.shields.io/github/downloads/VXcccc/CatVerlay/total?label=downloads&style=flat-square&color=F5A9B8)](https://github.com/VXcccc/CatVerlay/releases)
+[![License](https://img.shields.io/github/license/VXcccc/CatVerlay?style=flat-square&color=FFFFFF)](https://github.com/VXcccc/CatVerlay/blob/main/LICENSE)
 
 </div>
 
@@ -23,11 +23,11 @@
   <img src="https://femboy.beauty/lRnUYD", width="740">
 </p>
 
-The main idea behind catboard is to share your inputs without OBS, so you can screenshare them on discord or see what are you pressing by yourself
+The main idea behind CatVerlay is to share your inputs without OBS, so you can screenshare them on discord or see what are you pressing by yourself
 
 
 > [!NOTE]
-> This is my first C++ project, so bugs, problems with optimization and bad code expected. Im gonna try my best at maintaining and improving this project. Also fill free to contribute I appreciate any contribution, check [CONTRIBUTING.md](https://github.com/VXcccc/CatBoard/blob/main/CONTRIBUTING.md)  
+> This is my first C++ project, so bugs, problems with optimization and bad code expected. Im gonna try my best at maintaining and improving this project. Also fill free to contribute I appreciate any contribution, check [CONTRIBUTING.md](https://github.com/VXcccc/CatVerlay/blob/main/CONTRIBUTING.md)  
 
 ## **My major inspirations**
 Some features and styles are heavily inspired by the projects below **(check them out!)**:
@@ -66,13 +66,13 @@ Some features and styles are heavily inspired by the projects below **(check the
 > [!WARNING]
 > Some evil strict anticheats may flag this application because they dont like overlays. Use it at your own risk!
 
-There are multiple ways to install CatBoard
+There are multiple ways to install CatVerlay
 
 1. **Using installer**
-    - Download and run the latest [EXE installer](https://github.com/VXcccc/CatBoard/releases/latest).
+    - Download and run the latest [EXE installer](https://github.com/VXcccc/CatVerlay/releases/latest).
 
 3. **Portable**
-   - Download and extract the [portable ZIP file](https://github.com/VXcccc/CatBoard/releases/latest)
+   - Download and extract the [portable ZIP file](https://github.com/VXcccc/CatVerlay/releases/latest)
 
 
 ## **Fonts**
@@ -92,7 +92,7 @@ Also dont forget to add vcpkg to $env `setx VCPKG_ROOT "Your vcpkg path"`, or ju
 
 1. **Clone the repo**
 ```
-git clone --recursive https://github.com/VXcccc/CatBoard.git
+git clone --recursive https://github.com/VXcccc/CatVerlay.git
 ```
 
 2. **Build via CMake**
@@ -133,7 +133,7 @@ cmake --build --preset mingw-release-portable
 cpack --preset portable-zip
 ```
 
-> Installer and portable are separate builds (`CATBOARD_PORTABLE` is set at compile time),
+> Installer and portable are separate builds (`CATVERLAY_PORTABLE` is set at compile time),
 > so each needs its own build before packing.
 
 </details>

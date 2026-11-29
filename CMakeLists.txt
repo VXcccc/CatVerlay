@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(CatBoard VERSION 0.1.0 LANGUAGES C CXX)
+project(CatVerlay VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -52,13 +52,13 @@ add_executable(${PROJECT_NAME} WIN32
 				${MINIAUDIO_VORBIS_DIR}/miniaudio_libvorbis.c
 )
 
-option(CATBOARD_PORTABLE "Portable build" OFF)
-if(CATBOARD_PORTABLE)
-	target_compile_definitions(${PROJECT_NAME} PRIVATE CATBOARD_PORTABLE)
+option(CATVERLAY_PORTABLE "Portable build" OFF)
+if(CATVERLAY_PORTABLE)
+	target_compile_definitions(${PROJECT_NAME} PRIVATE CATVERLAY_PORTABLE)
 endif()
 
 math(EXPR APP_VERSION_INT_VALUE
-     "${PROJECT_VERSION_MAJOR} * 10000 + ${PROJECT_VERSION_MINOR} * 100 + ${PROJECT_VERSION_PATCH}")
+					"${PROJECT_VERSION_MAJOR} * 10000 + ${PROJECT_VERSION_MINOR} * 100 + ${PROJECT_VERSION_PATCH}")
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE
 		UNICODE
@@ -141,21 +141,21 @@ install(DIRECTORY
 				DESTINATION ${ASSETS_DEST}
 )
 
-set(CPACK_PACKAGE_NAME "CatBoard")
+set(CPACK_PACKAGE_NAME "CatVerlay")
 set(CPACK_PACKAGE_VENDOR "VXcccc")
 set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
-set(CPACK_PACKAGE_FILE_NAME "CatBoard-${PROJECT_VERSION}-windows-x64")
-set(CPACK_PACKAGE_INSTALL_DIRECTORY "CatBoard")
+set(CPACK_PACKAGE_FILE_NAME "CatVerlay-${PROJECT_VERSION}-windows-x64")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "CatVerlay")
 set(CPACK_STRIP_FILES ON)
 set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE")
 
 # NSIS SETUP
 set(CPACK_NSIS_INSTALL_ROOT "$USERLOCALAPPDATA\\\\Programs")
-set(CPACK_NSIS_DISPLAY_NAME "CatBoard")
-set(CPACK_NSIS_PACKAGE_NAME "CatBoard")
-set(CPACK_NSIS_INSTALLED_ICON_NAME "CatBoard.exe")
+set(CPACK_NSIS_DISPLAY_NAME "CatVerlay")
+set(CPACK_NSIS_PACKAGE_NAME "CatVerlay")
+set(CPACK_NSIS_INSTALLED_ICON_NAME "CatVerlay.exe")
 set(CPACK_NSIS_EXECUTABLES_DIRECTORY ".")
-set(CPACK_PACKAGE_EXECUTABLES "CatBoard" "CatBoard")
+set(CPACK_PACKAGE_EXECUTABLES "CatVerlay" "CatVerlay")
 set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
 set(CPACK_NSIS_MODIFY_PATH OFF)
 set(CPACK_NSIS_MANIFEST_DPI_AWARE ON)
@@ -165,18 +165,18 @@ string(REPLACE "\\" "\\\\" _ico "${_ico}")
 set(CPACK_NSIS_MUI_ICON "${_ico}")
 set(CPACK_NSIS_MUI_UNIICON "${_ico}")
 
-set(CPACK_NSIS_MUI_FINISHPAGE_RUN "CatBoard.exe")
+set(CPACK_NSIS_MUI_FINISHPAGE_RUN "CatVerlay.exe")
 
 set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS "
 		MessageBox MB_YESNO|MB_ICONQUESTION 'Create a desktop shortcut?' /SD IDNO IDNO +2
-		CreateShortCut '$DESKTOP\\\\CatBoard.lnk' '$INSTDIR\\\\CatBoard.exe'
+		CreateShortCut '$DESKTOP\\\\CatVerlay.lnk' '$INSTDIR\\\\CatVerlay.exe'
 ")
 
 set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "
 		SetShellVarContext current
-		Delete '$DESKTOP\\\\CatBoard.lnk'
+		Delete '$DESKTOP\\\\CatVerlay.lnk'
 		MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 'Also delete your user Assets?' /SD IDNO IDNO +2
-		RMDir /r '$APPDATA\\\\CatBoard'
+		RMDir /r '$APPDATA\\\\CatVerlay'
 ")
 
 include(CPack)
