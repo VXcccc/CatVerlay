@@ -19,9 +19,6 @@
 
 </div>
 
-<p align="center">
-  <img src="https://femboy.beauty/lRnUYD", width="740">
-</p>
 
 The main idea behind CatVerlay is to share your inputs without OBS, so you can screenshare them on discord or see what are you pressing by yourself
 
