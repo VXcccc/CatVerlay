@@ -13,7 +13,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include <winuser.h>
 
 namespace Helper {
 enum class FileCreateResult;

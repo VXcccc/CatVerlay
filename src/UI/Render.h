@@ -1,6 +1,16 @@
 #pragma once
 
-// to do add backends abstraction for cross platform use
-#include "imgui.h"
-namespace Render {
-} // namespace Render
+#ifdef CATVERLAY_LINUX
+#include "LinuxRender.h"
+#endif
+
+#ifdef CATVERLAY_WINDOWS
+#include "WindowsRender.h"
+#endif // CATVERLAY_WINDOWS
+
+namespace Render{
+#ifdef CATVERLAY_LINUX
+#include "LinuxRender.h"
+#endif
+
+}

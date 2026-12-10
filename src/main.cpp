@@ -16,13 +16,10 @@
 #include "Paths.h"
 #include <cstdio>
 #include <filesystem>
-#include <libloaderapi.h>
-#include <minwindef.h>
 #ifndef DEBUG_CATVERLAY
 // #define DEBUG_CATVERLAY
 #endif
 
-#include "AnalogKeyboard.h"
 #include "AppState.h"
 #include "Config.h"
 #include "Constants.h"
@@ -37,129 +34,42 @@
 #include "Sound.h"
 #include "Tray.h"
 #include "imgui.h"
-#include "imgui_impl_dx11.h"
-#include "imgui_impl_win32.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <conio.h>
 #include <cstdlib>
-#include <d3d11.h>
-#include <dwmapi.h>
-#include <dxgi.h>
-#include <dxgi1_2.h>
 #include <hidclass.h>
 #include <hidusage.h>
 #include <iostream>
-#include <shellapi.h>
 #include <tchar.h>
 #include <vector>
-#include <windef.h>
-#include <windows.h>
-#include <winnt.h>
-#include <winuser.h>
+#ifdef CATVERLAY_WINDOWS
 
-#include <strsafe.h>
-
-#include <mmsystem.h>
-
-#include <dcomp.h>
+#include "WindowsRender.h"
 
 #ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
 #define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
 #endif
 
-// Backend data
-static ID3D11Device *g_pd3dDevice = nullptr;
-static ID3D11DeviceContext *g_pd3dDeviceContext = nullptr;
-static IDXGISwapChain1 *g_pSwapChain = nullptr;
-static bool g_SwapChainOccluded = false;
-static UINT g_ResizeWidth = 0, g_ResizeHeight = 0;
-static ID3D11RenderTargetView *g_mainRenderTargetView = nullptr;
-static HWND s_hwnd = nullptr;
-static IDCompositionDevice *g_dcompDevice = nullptr;
-static IDCompositionTarget *g_dcompTarget = nullptr;
-static IDCompositionVisual *g_dcompVisual = nullptr;
+#endif
 
-// Data
-static float g_main_scale{};
-static HANDLE g_fpsTimer = nullptr;
-static double g_vSyncRefreshRate{60.0};
-
-// Forward declarations of backend helper functions
-bool CreateDeviceD3D(HWND hWnd, const Layouts::Layout &layout);
-void CleanupDeviceD3D();
-void CreateRenderTarget();
-void CleanupRenderTarget();
-LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
-
-// forward delcaration of helper functions
-POINT getOverlayPosition(int windowWidth, int windowHeight,
-                         const Config::Settings &config);
-bool RegisterRawMouseInput(HWND hwnd);
-float getDeltaTime(const LARGE_INTEGER &freq, LARGE_INTEGER &outLastDeltaTime);
-void fpsLimitter(
-    const std::chrono::time_point<std::chrono::steady_clock> &frameStart,
-    const double &fps);
-double getDXRefreshRate();
-void handleObsMode(AppState &app);
-void initDebugConsole();
-
-namespace MainWindow {
-ID3D11Device *get_g_pd3dDevice() { return g_pd3dDevice; }
-
-void Show() {
-  ::ShowWindow(s_hwnd, SW_SHOW);
-  ::SetForegroundWindow(s_hwnd);
+#ifdef APP_USE_VULKAN_DEBUG_REPORT
+VKAPI_ATTR VkBool32 VKAPI_CALL
+debug_report(VkDebugReportFlagsEXT flags, VkDebugReportObjectTypeEXT objectType,
+             uint64_t object, size_t location, int32_t messageCode,
+             const char *pLayerPrefix, const char *pMessage, void *pUserData) {
+  (void)flags;
+  (void)object;
+  (void)location;
+  (void)messageCode;
+  (void)pUserData;
+  (void)pLayerPrefix; // Unused arguments
+  fprintf(stderr, "[vulkan] Debug report from ObjectType: %i\nMessage: %s\n\n",
+          objectType, pMessage);
+  return VK_FALSE;
 }
-
-void Hide() { ::ShowWindow(s_hwnd, SW_HIDE); }
-
-bool IsVisible() { return s_hwnd && ::IsWindowVisible(s_hwnd); }
-
-void ApplyOverlayPosition(const AppState &app) {
-  if (!s_hwnd || app.dragMode) {
-    return;
-  }
-
-  const auto &config{app.config};
-  const auto &layout{app.layout};
-  const auto &ovScale{config.overlay.scale};
-  int windowWidth{(int)((layout.windowWidth * g_main_scale) * ovScale)};
-  int windowHeight{(int)((layout.windowHeight * g_main_scale) * ovScale)};
-  POINT pos{getOverlayPosition(windowWidth, windowHeight, config)};
-  SetWindowPos(s_hwnd, nullptr, pos.x, pos.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
-}
-
-void ApplyOverlaySize(const AppState &app) {
-  if (!s_hwnd)
-    return;
-
-  const auto &config{app.config};
-  const auto &layout{app.layout};
-  bool obsMode{config.misc.obsMode};
-  const auto &ovScale{config.overlay.scale};
-  int windowWidth{
-      static_cast<int>((layout.windowWidth * g_main_scale) * ovScale)};
-
-  int windowHeight{static_cast<int>(
-      obsMode ? ((layout.windowHeight + 40.0f) * g_main_scale) * ovScale
-              : (layout.windowHeight * g_main_scale) * ovScale)};
-
-  SetWindowPos(s_hwnd, nullptr, 0, 0, windowWidth, windowHeight,
-               SWP_NOMOVE | SWP_NOZORDER);
-}
-
-HWND getHWND() { return s_hwnd; }
-
-float getG_MainScale() { return g_main_scale; }
-
-ImVec4 getClearColor(const AppState &app) {
-  return app.config.misc.obsMode
-             ? Helper::fromConfigColor(app.config.theme.obsBackground)
-             : Consts::defaultClearColor;
-}
-} // namespace MainWindow
+#endif // APP_USE_VULKAN_DEBUG_REPORT
 
 class Timer {
 private:
@@ -175,24 +85,8 @@ public:
     return std::chrono::duration_cast<Second>(Clock::now() - m_beg).count();
   }
 };
-// Main code
-int main(int, char **) {
-  // timeBeginPeriod(1);
-#ifdef DEBUG_CATVERLAY
-  initDebugConsole();
-#endif
-  CreateMutexA(0, FALSE, "Local\\CATVERLAY");
-  if (GetLastError() == ERROR_ALREADY_EXISTS)
-    Helper::fatalError(L"CatVerlay already running");
 
-  // debug
-  // initDebugConsole();
-
-  // the state holding all active variables;
-  AppState app;
-
-  Analog::init();
-
+void initTasks(AppState &app) {
   Config::LoadActiveConfig(app.config);
   app.previousObsMode = app.config.misc.obsMode;
 
@@ -232,6 +126,27 @@ int main(int, char **) {
   }
   app.config.imagePack = app.imagePack;
   Images::refreshImagePacks();
+}
+
+// Main code
+int main(int, char **) {
+  // timeBeginPeriod(1);
+#ifdef DEBUG_CATVERLAY
+  initDebugConsole();
+#endif
+  CreateMutexA(0, FALSE, "Local\\CATVERLAY");
+  if (GetLastError() == ERROR_ALREADY_EXISTS)
+    Helper::fatalError(L"CatVerlay already running");
+
+  // debug
+  // initDebugConsole();
+
+  // the state holding all active variables;
+  AppState app;
+
+  initTasks(app);
+
+  // Analog::init();
 
   // Make process DPI aware and obtain main monitor scale
   ImGui_ImplWin32_EnableDpiAwareness();
@@ -239,18 +154,10 @@ int main(int, char **) {
       ::MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY));
 
   // Create application window
-  WNDCLASSEXW wc = {sizeof(wc),
-                    CS_CLASSDC,
-                    WndProc,
-                    0L,
-                    0L,
-                    GetModuleHandle(nullptr),
-                    nullptr,
-                    nullptr,
-                    nullptr,
-                    nullptr,
-                    L"CatVerlay",
-                    nullptr};
+  WNDCLASSEXW wc = {sizeof(wc), CS_CLASSDC,   WndProc,
+                    0L,         0L,           GetModuleHandle(nullptr),
+                    nullptr,    nullptr,      nullptr,
+                    nullptr,    L"CatVerlay", nullptr};
   ::RegisterClassExW(&wc);
 
   int windowWidth{(int)((app.layout.windowWidth * g_main_scale) *
@@ -263,8 +170,8 @@ int main(int, char **) {
   s_hwnd = ::CreateWindowExW(
       WS_EX_NOREDIRECTIONBITMAP | WS_EX_TRANSPARENT | WS_EX_TOPMOST |
           WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-      wc.lpszClassName, L"CatVerlay", WS_POPUP, pos.x, pos.y,
-      windowWidth, windowHeight, nullptr, nullptr, wc.hInstance, &app);
+      wc.lpszClassName, L"CatVerlay", WS_POPUP, pos.x, pos.y, windowWidth,
+      windowHeight, nullptr, nullptr, wc.hInstance, &app);
   // ::SetLayeredWindowAttributes(s_hwnd, RGB(0, 0, 0), 0, LWA_COLORKEY);
 
   if (!RegisterRawMouseInput(s_hwnd)) {

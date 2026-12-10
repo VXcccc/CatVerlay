@@ -1,5 +1,6 @@
-// dear imgui: FreeType font builder (used as a replacement for the stb_truetype builder)
+// dear imgui: FreeType font builder
 // (code)
+// (used as a replacement for the stb_truetype builder)
 
 // Get the latest version at https://github.com/ocornut/imgui/tree/master/misc/freetype
 // Original code by @vuhdo (Aleksei Skriabin) in 2017, with improvements by @mikesart.
@@ -34,7 +35,7 @@
 // - FreeType assumes blending in linear space rather than gamma space.
 // - See https://www.freetype.org/freetype2/docs/reference/ft2-base_interface.html#FT_Render_Glyph
 // - For correct results you need to be using sRGB and convert to linear space in the pixel shader output.
-// - The default dear imgui styles will be impacted by this change (alpha values will need tweaking).
+// - The default Dear ImGui styles will be impacted by this change (alpha values will need tweaking).
 
 // FIXME: cfg.OversampleH, OversampleV are not supported, but generally not necessary with this rasterizer because Hinting makes everything look better.
 
@@ -158,7 +159,7 @@ struct ImGui_ImplFreeType_Data
 // Stored in ImFontConfig::FontLoaderData. ALLOCATED BY US.
 struct ImGui_ImplFreeType_FontSrcData
 {
-    // Initialize from an external data buffer. Doesn't copy data, and you must ensure it stays valid up to this object lifetime.
+    // Initialize from an external data buffer. Doesn't copy data, and you must ensure it stays valid throughout this object's lifetime.
     bool                            InitFont(FT_Library ft_library, const ImFontConfig* src, ImGuiFreeTypeLoaderFlags extra_user_flags);
     void                            CloseFont();
     ImGui_ImplFreeType_FontSrcData()   { memset((void*)this, 0, sizeof(*this)); }
@@ -174,7 +175,7 @@ struct ImGui_ImplFreeType_FontSrcData
 // Stored in ImFontBaked::FontLoaderDatas: pointer to SourcesCount instances of this. ALLOCATED BY CORE.
 struct ImGui_ImplFreeType_FontSrcBakedData
 {
-    FT_Size     FtSize;             // This represent a FT_Face with a given size.
+    FT_Size     FtSize;             // This represents a FT_Face with a given size.
     ImGui_ImplFreeType_FontSrcBakedData() { memset((void*)this, 0, sizeof(*this)); }
 };
 
@@ -223,7 +224,7 @@ void ImGui_ImplFreeType_FontSrcData::CloseFont()
 
 static const FT_Glyph_Metrics* ImGui_ImplFreeType_LoadGlyph(ImGui_ImplFreeType_FontSrcData* src_data, uint32_t glyph_index)
 {
-    // If this crash for you: FreeType 2.11.0 has a crash bug on some bitmap/colored fonts.
+    // If this crashes for you: FreeType 2.11.0 has a crash bug on some bitmap/colored fonts.
     // - https://gitlab.freedesktop.org/freetype/freetype/-/issues/1076
     // - https://github.com/ocornut/imgui/issues/4567
     // - https://github.com/ocornut/imgui/issues/4566
@@ -294,7 +295,7 @@ static void ImGui_ImplFreeType_BlitGlyph(const FT_Bitmap* ft_bitmap, uint32_t* d
     case FT_PIXEL_MODE_BGRA:
         {
             // FIXME: Converting pre-multiplied alpha to straight. Doesn't smell good.
-            #define DE_MULTIPLY(color, alpha) ImMin((ImU32)(255.0f * (float)color / (float)(alpha + FLT_MIN) + 0.5f), 255u)
+            #define DE_MULTIPLY(color, alpha) (ImU32)ImMin(255.0f * (float)color / (float)(alpha + FLT_MIN) + 0.5f, 255.0f)
             for (uint32_t y = 0; y < h; y++, src += src_pitch, dst += dst_pitch)
                 for (uint32_t x = 0; x < w; x++)
                 {
@@ -322,7 +323,7 @@ static void FreeType_Free(FT_Memory /*memory*/, void* block)
 
 static void* FreeType_Realloc(FT_Memory /*memory*/, long cur_size, long new_size, void* block)
 {
-    // Implement realloc() as we don't ask user to provide it.
+    // Implement realloc() as we don't ask the user to provide it.
     if (block == nullptr)
         return GImGuiFreeTypeAllocFunc((size_t)new_size, GImGuiFreeTypeAllocatorUserData);
 
@@ -367,7 +368,7 @@ static bool ImGui_ImplFreeType_LoaderInit(ImFontAtlas* atlas)
     FT_Library_Version(bd->Library, &ver_linked_major, &ver_linked_minor, &ver_linked_patch);
     snprintf(GImGuiFreeTypeLoaderName, sizeof(GImGuiFreeTypeLoaderName), "FreeType (%d.%d.%d; %d.%d.%d)", FREETYPE_MAJOR, FREETYPE_MINOR, FREETYPE_PATCH, ver_linked_major, ver_linked_minor, ver_linked_patch);
 
-    // If you don't call FT_Add_Default_Modules() the rest of code may work, but FreeType won't use our custom allocator.
+    // If you don't call FT_Add_Default_Modules() the rest of the code may work, but FreeType won't use our custom allocator.
     FT_Add_Default_Modules(bd->Library);
 
 #ifdef IMGUI_ENABLE_FREETYPE_LUNASVG

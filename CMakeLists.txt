@@ -23,10 +23,8 @@ endif()
 
 if(WIN32)
 	set(CATVERLAY_PLATFORM Windows)
-	target_compile_definitions(${PROJECT_NAME} PRIVATE CATVERLAY_WIN32)
 elseif(UNIX AND NOT APPLE)
 	set(CATVERLAY_PLATFORM Linux)
-	target_compile_definitions(${PROJECT_NAME} PRIVATE CATVERLAY_LINUX)
 endif()
 
 set(THIRD_PARTY_DIR        ${CMAKE_SOURCE_DIR}/ThirdParty)
@@ -116,6 +114,9 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
 
 if(WIN32)
 	target_compile_definitions(${PROJECT_NAME} PRIVATE UNICODE _UNICODE)
+	target_compile_definitions(${PROJECT_NAME} PRIVATE CATVERLAY_WIN32)
+elseif(UNIX)
+	target_compile_definitions(${PROJECT_NAME} PRIVATE CATVERLAY_LINUX)
 endif()
 
 if(CATVERLAY_BACKEND STREQUAL "GLFW_VULKAN")
@@ -144,10 +145,10 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 )
 
 if(CATVERLAY_WOOTING)
-set(WOOTING_DIR  ${CMAKE_SOURCE_DIR}/ThirdParty/wooting-sdk)
+	set(WOOTING_DIR  ${CMAKE_SOURCE_DIR}/ThirdParty/wooting-sdk)
 
-add_library(WootingAnalog SHARED IMPORTED)
-set_target_properties(WootingAnalog PROPERTIES
+	add_library(WootingAnalog SHARED IMPORTED)
+	set_target_properties(WootingAnalog PROPERTIES
 				IMPORTED_LOCATION "${WOOTING_DIR}/release/wooting_analog_sdk_dist.dll"
 				IMPORTED_IMPLIB   "${WOOTING_DIR}/release/wooting_analog_sdk_dist.dll"
 				INTERFACE_INCLUDE_DIRECTORIES "${WOOTING_DIR}/includes"
