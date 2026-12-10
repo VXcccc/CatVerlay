@@ -10,9 +10,40 @@ set(MINIAUDIO_DIR ${CMAKE_SOURCE_DIR}/ThirdParty/miniaudio)
 set(MINIAUDIO_VORBIS_DIR ${MINIAUDIO_DIR}/extras/decoders/libvorbis)
 set(imgui_SOURCE_DIR ${CMAKE_SOURCE_DIR}/ThirdParty/imgui)
 
-find_package(Vorbis CONFIG REQUIRED)
+# gonna switch to soup soon
+option(CATVERLAY_WOOTING  "Wooting Analog SDK support" OFF)
 
-add_executable(${PROJECT_NAME} WIN32
+set(CATVERLAY_BACKEND "GLFW_VULKAN" CACHE STRING "Window/render backend")
+set_property(CACHE CATVERLAY_BACKEND PROPERTY STRINGS GLFW_VULKAN WIN32_DX11)
+
+# gonna switch to vulkan in windows version too
+if(CATVERLAY_BACKEND STREQUAL "WIN32_DX11" AND NOT WIN32)
+	message(FATAL_ERROR "WIN32_DX11 backend is Windows-only")
+endif()
+
+if(WIN32)
+	set(CATVERLAY_PLATFORM Windows)
+	target_compile_definitions(${PROJECT_NAME} PRIVATE CATVERLAY_WIN32)
+elseif(UNIX AND NOT APPLE)
+	set(CATVERLAY_PLATFORM Linux)
+	target_compile_definitions(${PROJECT_NAME} PRIVATE CATVERLAY_LINUX)
+endif()
+
+set(THIRD_PARTY_DIR        ${CMAKE_SOURCE_DIR}/ThirdParty)
+set(MINIAUDIO_DIR          ${THIRD_PARTY_DIR}/miniaudio)
+set(MINIAUDIO_VORBIS_DIR   ${MINIAUDIO_DIR}/extras/decoders/libvorbis)
+set(imgui_SOURCE_DIR       ${THIRD_PARTY_DIR}/imgui)
+
+# Deps
+find_package(Vorbis CONFIG REQUIRED)
+find_package(Threads REQUIRED)
+
+if(CATVERLAY_BACKEND STREQUAL "GLFW_VULKAN")
+	find_package(glfw3 CONFIG REQUIRED)
+	find_package(Vulkan REQUIRED)
+endif()
+
+set(CATVERLAY_SOURCES
 				src/main.cpp
 
 				src/System/Tray.cpp
@@ -35,21 +66,39 @@ add_executable(${PROJECT_NAME} WIN32
 				src/UI/MainWindow.cpp
 				src/UI/Layouts.cpp
 				src/UI/Render.cpp
+)
 
-				Resource/app.rc
+set(IMGUI_SOURCES
+	${imgui_SOURCE_DIR}/imgui.cpp
+	${imgui_SOURCE_DIR}/imgui_draw.cpp
+	${imgui_SOURCE_DIR}/imgui_tables.cpp
+	${imgui_SOURCE_DIR}/imgui_widgets.cpp
+	${imgui_SOURCE_DIR}/imgui_demo.cpp
+	${imgui_SOURCE_DIR}/imsearch.cpp
+	${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp
+)
 
-				${imgui_SOURCE_DIR}/imgui.cpp
-				${imgui_SOURCE_DIR}/imgui_draw.cpp
-				${imgui_SOURCE_DIR}/imgui_tables.cpp
-				${imgui_SOURCE_DIR}/imgui_widgets.cpp
-				${imgui_SOURCE_DIR}/imgui_demo.cpp
-				${imgui_SOURCE_DIR}/imsearch.cpp
-				${imgui_SOURCE_DIR}/backends/imgui_impl_win32.cpp
-				${imgui_SOURCE_DIR}/backends/imgui_impl_dx11.cpp
-				${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp
+if(CATVERLAY_BACKEND STREQUAL "GLFW_VULKAN")
+	list(APPEND IMGUI_SOURCES
+		${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+		${imgui_SOURCE_DIR}/backends/imgui_impl_vulkan.cpp
+	)
+else() # WIN32_DX11
+	list(APPEND IMGUI_SOURCES
+		${imgui_SOURCE_DIR}/backends/imgui_impl_win32.cpp
+		${imgui_SOURCE_DIR}/backends/imgui_impl_dx11.cpp
+	)
+endif()
 
-				${MINIAUDIO_DIR}/miniaudio.c
-				${MINIAUDIO_VORBIS_DIR}/miniaudio_libvorbis.c
+if(WIN32)
+	list(APPEND CATVERLAY_SOURCES Resource/app.rc)
+endif()
+
+add_executable(${PROJECT_NAME}
+	${CATVERLAY_SOURCES}
+	${IMGUI_SOURCES}
+	${MINIAUDIO_DIR}/miniaudio.c
+	${MINIAUDIO_VORBIS_DIR}/miniaudio_libvorbis.c
 )
 
 option(CATVERLAY_PORTABLE "Portable build" OFF)
@@ -61,16 +110,24 @@ math(EXPR APP_VERSION_INT_VALUE
 					"${PROJECT_VERSION_MAJOR} * 10000 + ${PROJECT_VERSION_MINOR} * 100 + ${PROJECT_VERSION_PATCH}")
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE
-		UNICODE
-		_UNICODE
 		APP_VERSION_STR="${PROJECT_VERSION}"
 		APP_VERSION_INT=${APP_VERSION_INT_VALUE}
 )
 
+if(WIN32)
+	target_compile_definitions(${PROJECT_NAME} PRIVATE UNICODE _UNICODE)
+endif()
+
+if(CATVERLAY_BACKEND STREQUAL "GLFW_VULKAN")
+	target_compile_definitions(${PROJECT_NAME} PRIVATE CATVERLAY_BACKEND_VULKAN GLFW_INCLUDE_NONE)
+else()
+	target_compile_definitions(${PROJECT_NAME} PRIVATE CATVERLAY_BACKEND_DX11)
+endif()
+
 
 target_include_directories(${PROJECT_NAME} PRIVATE
 				${CMAKE_SOURCE_DIR}
-				${CMAKE_SOURCE_DIR}/ThirdParty
+				${THIRD_PARTY_DIR}
 				${CMAKE_SOURCE_DIR}/src
 				${CMAKE_SOURCE_DIR}/src/Configs
 				${CMAKE_SOURCE_DIR}/src/Input
@@ -86,6 +143,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 				${MINIAUDIO_VORBIS_DIR}
 )
 
+if(CATVERLAY_WOOTING)
 set(WOOTING_DIR  ${CMAKE_SOURCE_DIR}/ThirdParty/wooting-sdk)
 
 add_library(WootingAnalog SHARED IMPORTED)
@@ -94,12 +152,26 @@ set_target_properties(WootingAnalog PROPERTIES
 				IMPORTED_IMPLIB   "${WOOTING_DIR}/release/wooting_analog_sdk_dist.dll"
 				INTERFACE_INCLUDE_DIRECTORIES "${WOOTING_DIR}/includes"
 )
+endif()
+
 target_link_libraries(${PROJECT_NAME} PRIVATE
-				d3d11 dxgi d3dcompiler dwmapi dcomp
-				Vorbis::vorbisfile
-				winmm
-				WootingAnalog
+	Vorbis::vorbisfile
+	Threads::Threads
+	${CMAKE_DL_LIBS}
 )
+if(UNIX)
+	target_link_libraries(${PROJECT_NAME} PRIVATE m)
+endif()
+
+if(WIN32)
+	target_link_libraries(${PROJECT_NAME} PRIVATE winmm dwmapi)
+endif()
+
+if(CATVERLAY_BACKEND STREQUAL "GLFW_VULKAN")
+	target_link_libraries(${PROJECT_NAME} PRIVATE glfw Vulkan::Vulkan)
+else()
+	target_link_libraries(${PROJECT_NAME} PRIVATE d3d11 dxgi d3dcompiler dcomp)
+endif()
 
 set(ASSETS_DEST Assets)
 

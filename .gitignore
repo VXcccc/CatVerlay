@@ -5,4 +5,7 @@ tests/
 todo.txt
 .clangd
 compile_commands.json
+Archive.tar.gz
+app.o
+
 

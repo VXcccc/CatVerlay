@@ -6,16 +6,32 @@
       "hidden": true,
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
-			"toolchainFile" : "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+    },
+    {
+      "name": "base-windows",
+      "hidden": true,
+      "inherits": "base",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
       "cacheVariables": {
         "CMAKE_C_COMPILER": "gcc",
         "CMAKE_CXX_COMPILER": "g++"
       }
     },
     {
-      "name": "debug",
-      "displayName": "Debug",
+      "name": "base-linux",
+      "hidden": true,
       "inherits": "base",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux"
+      }
+    },
+
+    {
+      "name": "debug",
+      "displayName": "Windows Debug",
+      "inherits": "base-windows",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "VCPKG_TARGET_TRIPLET": "x64-mingw-dynamic",
@@ -24,8 +40,8 @@
     },
     {
       "name": "release",
-      "displayName": "Release",
-      "inherits": "base",
+      "displayName": "Windows Release",
+      "inherits": "base-windows",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "VCPKG_TARGET_TRIPLET": "x64-mingw-static",
@@ -34,20 +50,34 @@
     },
     {
       "name": "release-portable",
-      "displayName": "Release Portable",
+      "displayName": "Windows Release Portable",
       "inherits": "release",
-      "cacheVariables": {
-        "CATVERLAY_PORTABLE": "ON"
-      }
+      "cacheVariables": { "CATVERLAY_PORTABLE": "ON" }
+    },
+
+    {
+      "name": "linux-debug",
+      "displayName": "Linux Debug",
+      "inherits": "base-linux",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "linux-release",
+      "displayName": "Linux Release",
+      "inherits": "base-linux",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "CATVERLAY_PORTABLE": "ON" }
     }
   ],
   "buildPresets": [
-    { "name": "debug", "configurePreset": "debug" },
-    { "name": "release", "configurePreset": "release" },
-		{ "name": "release-portable", "configurePreset": "release-portable" }
-  ], 
-"packagePresets": [
-  { "name": "portable-zip", "configurePreset": "release-portable", "generators": ["ZIP"] },
-  { "name": "installer",    "configurePreset": "release", "generators": ["NSIS"] }
-]
+    { "name": "debug",                  "configurePreset": "debug" },
+    { "name": "release",                "configurePreset": "release" },
+    { "name": "release-portable",       "configurePreset": "release-portable" },
+    { "name": "linux-debug",            "configurePreset": "linux-debug" },
+    { "name": "linux-release",          "configurePreset": "linux-release" }
+  ],
+  "packagePresets": [
+    { "name": "portable-zip",   "configurePreset": "release-portable",       "generators": ["ZIP"] },
+    { "name": "installer",      "configurePreset": "release",                "generators": ["NSIS"] },
+    { "name": "linux-portable", "configurePreset": "linux-release", "generators": ["TGZ"] }
+  ]
 }
