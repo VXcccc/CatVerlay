@@ -43,6 +43,7 @@ static_assert(defaultBinds.size() ==
                   static_cast<std::size_t>(BindType::MaxbindTypes),
               "default binds array out of sync with bind type enum");
 
+
 void handleBindType(const BindType type, HWND hWnd, AppState &app) {
   switch (type) {
   case BindType::dragMode:
@@ -56,7 +57,7 @@ void handleBindType(const BindType type, HWND hWnd, AppState &app) {
     SettingsWindow::toggleWindow();
     break;
   case BindType::exit:
-    PostMessageW(hWnd, WM_CLOSE, 0, 0);
+    // PostMessageW(hWnd, WM_CLOSE, 0, 0);
     break;
   case BindType::autoHide:
     MainWindow::toggleAutoHide(app);

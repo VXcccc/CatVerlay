@@ -1,7 +1,5 @@
 #pragma once
 #include "imgui.h"
-#include <d3d11.h>
-#include <windows.h>
 
 namespace Config {
 struct Overlay;
