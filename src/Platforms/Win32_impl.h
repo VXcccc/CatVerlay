@@ -12,20 +12,15 @@ public:
   bool IsVisible() const override;
   void setDragMode(bool enabled) override;
 
-  void toggleOverlay(AppState &app) override {
-    if (!IsVisible()) {
-      // app.hideOverlay = false;
-      Show();
-    } else {
-      // app.hideOverlay = true;
-      Hide();
-    }
-  }
-
   void close() override {
     if (m_hwnd)
       PostMessageW(m_hwnd, WM_CLOSE, 0, 0);
   }
+
+  HWND getHWND();
+  float getG_MainScale();
+
+  void setObsMode(bool enabled, const AppState &app);
 
 private:
   HWND m_hwnd;
@@ -34,7 +29,6 @@ private:
 class WinSettingsWindow : public ISettingsWindow {
 public:
   explicit WinMainWindow(HWND hwnd) : m_hwnd(hwnd) {}
-
 
 private:
   HWND m_hwnd;

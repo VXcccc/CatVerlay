@@ -1,13 +1,12 @@
 #pragma once
 
 #include "Constants.h"
+#include "IMainOverlay.h"
 #include <array>
 #include <bitset>
 #include <cstddef>
 #include <string>
 #include <vector>
-#include <windows.h>
-#include <winuser.h>
 
 struct AppState;
 
@@ -40,7 +39,7 @@ struct Bind {
 struct RecordingState {
   Bind *recordingBind{nullptr};
   Bind recordingPrev{};
-	Keyboard::KeyBitSet recordingWasDown{};
+  Keyboard::KeyBitSet wasDown{};
 };
 
 using BindsArray =
@@ -50,10 +49,9 @@ using BindsVector = std::vector<Bind>;
 
 extern const BindsArray defaultBinds;
 
-bool recordBind(Bind &outBind, const BindsVector &binds, AppState &app);
+void recordBind(const BindsVector &binds, AppState &app, RecordingState &state);
 
-void handleBinds(HWND hWnd, AppState &app);
+void handleBinds(AppState &app);
 
-BindsVector syncBindsOrder(const BindsVector &prevBinds);
+BindsVector syncBindsOrder(const BindsVector &prevBinds, IMainOverlay &ov);
 } // namespace Binds
-

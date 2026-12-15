@@ -60,7 +60,7 @@ set(CATVERLAY_SOURCES
 								src/Media/Images.cpp
 
 								src/UI/SettingsWindow.cpp
-								src/UI/MainWindow.cpp
+								src/UI/OverlayCore.cpp
 								src/UI/Layouts.cpp
 								src/UI/Render.cpp
 )

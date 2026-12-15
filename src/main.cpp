@@ -14,7 +14,7 @@
 // See LICENSE for the full license text.
 
 #include "Paths.h"
-#include "Render.h"
+#include "Vulkan.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_vulkan.h"
 #include <GLFW/glfw3.h>
@@ -33,7 +33,7 @@
 #include "Images.h"
 #include "Keyboard.h"
 #include "Layouts.h"
-#include "MainWindow.h"
+#include "OverlayCore.h"
 #include "Mouse.h"
 #include "SettingsWindow.h"
 #include "Sound.h"
@@ -68,7 +68,7 @@ debug_report(VkDebugReportFlagsEXT flags, VkDebugReportObjectTypeEXT objectType,
 #endif // APP_USE_VULKAN_DEBUG_REPORT
        //
 
-static Render::BackendData g_bd{};
+static Vulkan::Data g_bd{};
 
 class Timer {
 private:
@@ -146,7 +146,7 @@ int main(int, char **) {
     Helper::fatalError(L"CatVerlay already running");
 #endif // CATVERLAY_WIN32
 
-  glfwSetErrorCallback(Render::glfw_error_callback);
+  glfwSetErrorCallback(Vulkan::glfw_error_callback);
   if (!glfwInit())
     return 1;
 
@@ -180,20 +180,20 @@ int main(int, char **) {
       glfwGetRequiredInstanceExtensions(&extensions_count);
   for (uint32_t i = 0; i < extensions_count; i++)
     extensions.push_back(glfw_extensions[i]);
-  Render::SetupVulkan(extensions, g_bd);
+  Vulkan::Setup(extensions, g_bd);
 
   // Create window surface
   VkSurfaceKHR surface;
   VkResult err{
       glfwCreateWindowSurface(g_bd.Instance, window, g_bd.Allocator, &surface)};
-  Render::check_vk_result(err);
+  Vulkan::check_vk_result(err);
 
   // Create Framebuffers
   int w;
   int h;
   glfwGetFramebufferSize(window, &w, &h);
   ImGui_ImplVulkanH_Window *wd = &g_bd.MainWindowData;
-  Render::SetupVulkanWindow(wd, surface, w, h, g_bd);
+  Vulkan::SetupWindow(wd, surface, w, h, g_bd);
 
 #ifdef CATVERLAY_WIN32
   // windows
@@ -277,7 +277,7 @@ int main(int, char **) {
   init_info.PipelineInfoMain.RenderPass = wd->RenderPass;
   init_info.PipelineInfoMain.Subpass = 0;
   init_info.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
-  init_info.CheckVkResultFn = Render::check_vk_result;
+  init_info.CheckVkResultFn = Vulkan::check_vk_result;
   ImGui_ImplVulkan_Init(&init_info);
 
 #ifdef CATVERLAY_WIN32
@@ -529,7 +529,7 @@ int main(int, char **) {
 
     // Rendering
     ImGui::Render();
-    const ImVec4 clear_color{MainWindow::getClearColor(app)};
+    const ImVec4 clear_color{OverlayCore::getClearColor(app)};
     const float clear_color_with_alpha[4] = {
         clear_color.x * clear_color.w, clear_color.y * clear_color.w,
         clear_color.z * clear_color.w, clear_color.w};
@@ -542,8 +542,8 @@ int main(int, char **) {
       wd->ClearValue.color.float32[1] = clear_color.y * clear_color.w;
       wd->ClearValue.color.float32[2] = clear_color.z * clear_color.w;
       wd->ClearValue.color.float32[3] = clear_color.w;
-      Render::FrameRender(wd, draw_data, g_bd);
-      Render::FramePresent(wd, g_bd);
+      Vulkan::FrameRender(wd, draw_data, g_bd);
+      Vulkan::FramePresent(wd, g_bd);
     }
 
     // SettingsWindow::RenderFrame(app);
@@ -557,13 +557,13 @@ int main(int, char **) {
   // Cleanup
   // Cleanup
   err = vkDeviceWaitIdle(g_bd.Device);
-  Render::check_vk_result(err);
+  Vulkan::check_vk_result(err);
   ImGui_ImplVulkan_Shutdown();
   ImGui_ImplGlfw_Shutdown();
   ImGui::DestroyContext();
 
-  Render::CleanupVulkanWindow(&g_bd.MainWindowData, g_bd);
-  Render::CleanupVulkan(g_bd);
+  Vulkan::CleanupWindow(&g_bd.MainWindowData, g_bd);
+  Vulkan::Cleanup(g_bd);
 
   glfwDestroyWindow(window);
   glfwTerminate();

@@ -321,6 +321,8 @@ struct SettingsEditState {
 
   std::vector<Config::Settings> undoSettings{};
   std::vector<Config::Settings> redoSettings{};
+
+  Binds::RecordingState recordingState{};
 };
 
 void syncCurrentIndices(SettingsEditState &state, const AppState &app);
@@ -1066,8 +1068,12 @@ void drawBindsSection(SettingsEditState &state, AppState &app) {
       ImGui::TableNextColumn();
 
       if (ImGui::Button(bind.keyName.c_str())) {
-        Binds::recordBind(bind, state.binds, app);
+        state.recordingState.recordingBind = &bind;
+        state.recordingState.recordingPrev = bind;
+        state.recordingState.wasDown = app.keyboard.down;
       }
+
+      Binds::recordBind(state.binds, app, state.recordingState);
 
       ImGui::PopID();
     }

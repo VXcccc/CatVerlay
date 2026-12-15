@@ -3,13 +3,13 @@
 #include "Config.h"
 #include "Constants.h"
 #include "Helpers.h"
+#include "IMainOverlay.h"
 #include "Keyboard.h"
-#include "MainWindow.h"
+#include "OverlayCore.h"
 #include "SettingsWindow.h"
 #include "Tray.h"
 #include <array>
 #include <vector>
-#include <windows.h>
 
 namespace Binds {
 
@@ -43,24 +43,24 @@ static_assert(defaultBinds.size() ==
                   static_cast<std::size_t>(BindType::MaxbindTypes),
               "default binds array out of sync with bind type enum");
 
-
-void handleBindType(const BindType type, HWND hWnd, AppState &app) {
+void handleBindType(const BindType type, AppState &app, IMainOverlay &ov,
+                    ISettingsWindow &settings) {
   switch (type) {
   case BindType::dragMode:
     app.dragMode = !app.dragMode;
-    MainWindow::SetDragMode(hWnd, app.dragMode);
+    ov.setDragMode(app.dragMode);
     break;
   case BindType::toggleOverlay:
-    MainWindow::toggleOverlay(app);
+    OverlayCore::toggleOverlay(ov);
     break;
   case BindType::toggleSettings:
     SettingsWindow::toggleWindow();
     break;
   case BindType::exit:
-    // PostMessageW(hWnd, WM_CLOSE, 0, 0);
+    ov.close();
     break;
   case BindType::autoHide:
-    MainWindow::toggleAutoHide(app);
+    OverlayCore::toggleAutoHide(app, settings);
     break;
 
     // case BindType::resizeMode:
@@ -84,7 +84,7 @@ static bool isModifersPressed(const std::vector<int> &modifierKeys,
   return true;
 }
 
-void handleBinds(HWND hWnd, AppState &app) {
+void handleBinds(AppState &app, IMainOverlay &ov, ISettingsWindow &settings) {
   if (app.bindJustRecorded) {
     app.bindJustRecorded = false;
     return;
@@ -107,7 +107,7 @@ void handleBinds(HWND hWnd, AppState &app) {
 
   if (best) {
     const BindType type = best->type;
-    handleBindType(type, hWnd, app);
+    handleBindType(type, app, ov, settings);
   }
 }
 
@@ -138,85 +138,85 @@ static bool isModifierVk(int vk) {
          (vk >= VK_LSHIFT && vk <= VK_RMENU); // 0xA0..0xA5
 }
 
-// maybe remove while loop from here add an recordingstate struct
-bool recordBind(Bind &outBind, const BindsVector &binds, AppState &app) {
+// doesnt tested cuz i cant compile right now
+void recordBind(const BindsVector &binds, AppState &app,
+                RecordingState &state) {
   // if you want to add more modifierKeys add vk codes to this array and change
   // isModifierVk function
+  if (!state.recordingBind)
+    return;
+  Bind &outBind = *state.recordingBind;
+  const auto kb{app.keyboard};
   constexpr std::array modifierKeys{VK_CONTROL, VK_SHIFT, VK_MENU};
+  static Keyboard::KeyBitSet wasDown{state.wasDown};
 
-  Bind prevBindState{outBind};
-  std::array<bool, 256> wasDown{};
-  for (int vk = 0; vk < 256; ++vk) {
-    wasDown[vk] = (GetAsyncKeyState(vk) & 0x8000) != 0;
+  Bind prevBindState{state.recordingPrev};
+
+  bool escapeDown{kb.down[VK_ESCAPE]};
+
+  if (!wasDown[VK_ESCAPE] && escapeDown) {
+    makeEmpty(outBind);
+    return;
   }
 
-  while (true) {
-    bool escapeDown{(GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0};
+  for (int vk{0}; vk < 256; ++vk) {
+    bool down{kb.down[vk]};
 
-    if (!wasDown[VK_ESCAPE] && escapeDown) {
-      makeEmpty(outBind);
-      return true;
+    if (wasDown[vk]) {
+      if (!down) {
+        wasDown[vk] = false;
+      }
+      continue;
     }
 
-    for (int vk{0}; vk < 256; ++vk) {
-      bool down = Keyboard::isKeyDown(vk);
+    if (isModifierVk(vk))
+      continue;
 
-      if (wasDown[vk]) {
-        if (!down) {
-          wasDown[vk] = false;
-        }
-        continue;
-      }
-
-      if (isModifierVk(vk))
-        continue;
-
-      if (down) {
-        if (Helper::VkToName(vk) == "Unknown") {
-          makeEmpty(outBind);
-          app.bindJustRecorded = true;
-          return false;
-        }
-
-        // record all pressed modifierKeys
-        std::vector<int> recordedMKeys{};
-        for (const int mKey : modifierKeys) {
-          if (Keyboard::isKeyDown(mKey))
-            recordedMKeys.push_back(mKey);
-        }
-
-        if (!(isBindFree(vk, binds, recordedMKeys))) {
-          outBind = prevBindState;
-          app.bindJustRecorded = true;
-          return false;
-        }
-
-        outBind.modifierKeys.clear();
-        outBind.modifierKeys = std::move(recordedMKeys);
-
-        outBind.empty = false;
-        outBind.vkCode = vk;
-        if (outBind.modifierKeys.empty()) {
-          outBind.keyName = Helper::VkToName(vk);
-        } else {
-          std::string keyNameResult{};
-          for (const int mKey : outBind.modifierKeys) {
-            keyNameResult += Helper::VkToName(mKey);
-            keyNameResult += " + ";
-          }
-          keyNameResult += Helper::VkToName(vk);
-
-          outBind.keyName = keyNameResult;
-        }
-
+    if (down) {
+      if (Helper::VkToName(vk) == "Unknown") {
+        makeEmpty(outBind);
         app.bindJustRecorded = true;
-
-        return true;
+        return;
       }
+
+      // record all pressed modifierKeys
+      std::vector<int> recordedMKeys{};
+      for (const int mKey : modifierKeys) {
+        if (Keyboard::isKeyDown(mKey))
+          recordedMKeys.push_back(mKey);
+      }
+
+      if (!(isBindFree(vk, binds, recordedMKeys))) {
+        outBind = prevBindState;
+        app.bindJustRecorded = true;
+        return;
+      }
+
+      outBind.modifierKeys.clear();
+      outBind.modifierKeys = std::move(recordedMKeys);
+
+      outBind.empty = false;
+      outBind.vkCode = vk;
+      if (outBind.modifierKeys.empty()) {
+        outBind.keyName = Helper::VkToName(vk);
+      } else {
+        std::string keyNameResult{};
+        for (const int mKey : outBind.modifierKeys) {
+          keyNameResult += Helper::VkToName(mKey);
+          keyNameResult += " + ";
+        }
+        keyNameResult += Helper::VkToName(vk);
+
+        outBind.keyName = keyNameResult;
+      }
+
+      app.bindJustRecorded = true;
+
+      return;
     }
   }
-  outBind = prevBindState;
-  return false;
+  state.recordingBind = nullptr;
+  return;
 }
 
 BindsVector syncBindsOrder(const BindsVector &prevBinds) {

@@ -1,12 +1,14 @@
 #pragma once
 
+#include "AppState.h"
 #include "IMainOverlay.h"
-#include "imgui_impl_vulkan.h"
+#include "imgui_impl_glfw.h"
+#include <GLFW/glfw3.h>
 
 class LinuxMainOverlay : public IMainOverlay {
 public:
   LinuxMainOverlay() = default;
-  bool Create() override;
+  bool Create(Vulkan::Data &data, const AppState &app) override;
   void Show() override;
   void Hide() override;
   bool IsVisible() const override;
@@ -15,16 +17,5 @@ public:
   void close() override;
 
 private:
-  VkAllocationCallbacks *Allocator = nullptr;
-  VkInstance Instance = VK_NULL_HANDLE;
-  VkPhysicalDevice PhysicalDevice = VK_NULL_HANDLE;
-  VkDevice Device = VK_NULL_HANDLE;
-  uint32_t QueueFamily = (uint32_t)-1;
-  VkQueue Queue = VK_NULL_HANDLE;
-  VkPipelineCache PipelineCache = VK_NULL_HANDLE;
-  VkDescriptorPool DescriptorPool = VK_NULL_HANDLE;
-
-  ImGui_ImplVulkanH_Window MainWindowData;
-  uint32_t MinImageCount = 2;
-  bool SwapChainRebuild = false;
+  GLFWwindow *m_window;
 };
