@@ -15,7 +15,6 @@
 #include <strsafe.h>
 #include <system_error>
 #include <vector>
-#include <windows.h>
 
 namespace Config {
 const Settings defaultConfig{};

@@ -7,7 +7,6 @@
 #include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
-#include <windows.h>
 
 // forward declarations
 namespace Keyboard {

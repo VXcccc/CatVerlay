@@ -1,4 +1,5 @@
 #pragma once
+#include "IMainOverlay.h"
 #include "imgui.h"
 
 namespace Config {
@@ -7,7 +8,7 @@ struct Overlay;
 
 struct AppState;
 
-namespace MainWindow {
+namespace OverlayCore {
 
 void Show();
 void Hide();
@@ -23,9 +24,8 @@ float getG_MainScale();
 ID3D11Device *get_g_pd3dDevice();
 
 void SetDragMode(HWND hWnd, bool enabled);
-void toggleAutoHide(AppState &app);
-
+void toggleAutoHide(AppState &app, const ISettingsWindow &settings);
 
 bool overlayChanged(Config::Overlay &outPrevOv, const AppState &app);
 ImVec4 getClearColor(const AppState &app);
-} // namespace MainWindow
+} // namespace OverlayCore

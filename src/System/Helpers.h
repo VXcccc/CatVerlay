@@ -8,7 +8,6 @@
 #include <functional>
 #include <string>
 #include <vector>
-#include <windows.h>
 
 namespace Config {
 using ColorRGBA = std::array<int, 4>;
@@ -77,7 +76,10 @@ bool animateColor(ImVec4 &cur, const ImVec4 &target, float t);
 std::string getFileCreateError(Helper::FileCreateResult result);
 
 bool isWindowsThemeLight();
+
+#ifdef CATVERLAY_WIN32
 void applyDarkMode(HWND hwnd);
+#endif
 
 bool installDefault(const std::filesystem::path &source,
                     const std::filesystem::path &destination);

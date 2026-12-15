@@ -1,5 +1,6 @@
-
 #include "Fonts.h"
+#include <algorithm>
+#include <cctype>
 #include <optional>
 #include <unordered_map>
 #define STB_TRUETYPE_IMPLEMENTATION
@@ -15,13 +16,15 @@
 #include <fstream>
 #include <string>
 #include <vector>
+
+#ifdef CATVERLAY_WIN32
 #include <windows.h>
 #include <winuser.h>
+#endif // CATVERLAY_WIN32
 
 namespace Fonts {
 std::vector<std::string> fonts{};
 std::unordered_map<std::string, std::filesystem::path> fontFiles{};
-
 
 ImFont *settingsFont{nullptr};
 ImFont *overlayFont{nullptr};
@@ -79,7 +82,7 @@ bool loadFont(const Font &font, ImFont *&activeFont) {
   }
 
   io.Fonts->ClearFonts();
-	ImFontConfig cfg;
+  ImFontConfig cfg;
   activeFont =
       io.Fonts->AddFontFromFileTTF(path.string().c_str(), font.sizePixels);
   if (!activeFont) {
@@ -113,7 +116,10 @@ void updateFont(Font &outLastAppliedFont, ImFont *&activeFont, Font &font) {
 //   return (key.code >= 'A' && key.code <= 'Z');
 // }
 
+// okay i think for linux im maybe gonna remove caps lock handling cuz of
+// redudancy
 bool isLetterKey(int vkCode) {
+#ifdef CATVERLAY_WIN32
   HWND foreground{GetForegroundWindow()};
   DWORD threadId{GetWindowThreadProcessId(foreground, nullptr)};
   HKL layout{GetKeyboardLayout(threadId)};
@@ -124,6 +130,7 @@ bool isLetterKey(int vkCode) {
 
   int result{ToUnicodeEx(vkCode, scanCode, keyState, buffer, 5, 0, layout)};
   return result > 0 && iswalpha(buffer[0]);
+#endif
 }
 
 // std::string changeStringCase(std::string_view label, bool upper) {
@@ -137,6 +144,7 @@ bool isLetterKey(int vkCode) {
 // }
 
 std::string changeStringCase(std::string_view label, bool upper) {
+#ifdef CATVERLAY_WIN32
   int wlen{MultiByteToWideChar(CP_UTF8, 0, label.data(), (int)label.size(),
                                nullptr, 0)};
   std::wstring wide(wlen, L'\0');
@@ -155,6 +163,21 @@ std::string changeStringCase(std::string_view label, bool upper) {
   WideCharToMultiByte(CP_UTF8, 0, wide.data(), (int)wide.size(), result.data(),
                       u8len, nullptr, nullptr);
   return result;
+#endif
+
+  // this is temp solution, doesnt gonna work with utf-8
+#ifdef CATVERLAY_LINUX
+  std::string result;
+  result.reserve(label.size());
+
+  std::transform(label.begin(), label.end(), std::back_inserter(result),
+                 [upper](unsigned char c) {
+                   return static_cast<char>(upper ? std::toupper(c)
+                                                  : std::tolower(c));
+                 });
+
+  return result;
+#endif
 }
 
 std::string applyLetterCase(const std::string &label, Font &font) {
@@ -217,7 +240,16 @@ std::string handleShift(const Keyboard::KeyBitSet &currentFullKeysDown,
 
 std::string handleLetterCase(const Keyboard::KeyBitSet &keysDown, Font &font,
                              const Layouts::Key &key) {
+
+  // todo get the state of capslock on linux
+#ifdef CATVERLAY_WIN32
   bool capsLockDown{(GetKeyState(VK_CAPITAL) & 1) != 0};
+#endif // CATVERLAY_WIN32
+
+#ifdef CATVERLAY_LINUX
+  bool capsLockDown{};
+#endif // CATVERLAY_LINUX
+
   bool shiftDown{keysDown[VK_LSHIFT] || keysDown[VK_RSHIFT]};
 
   std::string result{applyLetterCase(key.label, font)};

@@ -11,37 +11,45 @@
 #include <filesystem>
 #include <functional>
 #include <libloaderapi.h>
-#include <minwindef.h>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
-#include <windef.h>
+
+#ifdef CATVERLAY_WIN32
 #include <windows.h>
-#include <winuser.h>
+#endif // CATVERLAY_WIN32
 
 namespace Helper {
 
-[[noreturn]] void fatalError(const wchar_t *message) {
-  MessageBox(NULL, message, L"CatVerlay Fatal Error", MB_OK | MB_ICONERROR);
-  std::exit(EXIT_FAILURE);
-}
+//TODO rewrite this to crossplatform popup
 
-std::wstring strToWide(const std::string &str) {
-  return std::wstring(str.begin(), str.end());
-}
-
-void errorMesBox(const wchar_t *message) {
-  MessageBox(NULL, message, L"CatVerlay Error", MB_OK | MB_ICONERROR);
-}
-
-void errorMesBox(const std::string &str) {
-  Helper::errorMesBox(strToWide(str).c_str());
-}
+// [[noreturn]] void fatalError(const wchar_t *message) {
+//   MessageBox(NULL, message, L"CatVerlay Fatal Error", MB_OK | MB_ICONERROR);
+//   std::exit(EXIT_FAILURE);
+// }
+//
+// std::wstring strToWide(const std::string &str) {
+//   return std::wstring(str.begin(), str.end());
+// }
+//
+// void errorMesBox(const wchar_t *message) {
+//   MessageBox(NULL, message, L"CatVerlay Error", MB_OK | MB_ICONERROR);
+// }
+//
+// void errorMesBox(const std::string &str) {
+//   Helper::errorMesBox(strToWide(str).c_str());
+// }
 
 void openReleasesPage() {
+#ifdef CATVERLAY_WIN32
   ShellExecute(0, 0, L"https://github.com/VXcccc/CatVerlay/releases", 0, 0,
                SW_SHOW);
+#endif // CATVERLAY_WIN32
+
+#ifdef CATVERLAY_LINUX
+  system("xdg-open https://github.com/VXcccc/CatVerlay/releases");
+#endif
 }
 
 // red color as a default
@@ -315,6 +323,7 @@ std::string VkToName(int vk) {
 }
 
 bool isWindowsThemeLight() {
+#ifdef CATVERLAY_WIN32
   auto buffer{std::vector<char>(4)};
   auto cbData{static_cast<DWORD>(buffer.size() * sizeof(char))};
   auto res = RegGetValueW(
@@ -336,6 +345,7 @@ void applyDarkMode(HWND hwnd) {
 
   DwmSetWindowAttribute(hwnd, DWMWINDOWATTRIBUTE::DWMWA_USE_IMMERSIVE_DARK_MODE,
                         &useDarkMode, sizeof(useDarkMode));
+#endif
 }
 
 std::string VkToShiftLabel(int vk) {

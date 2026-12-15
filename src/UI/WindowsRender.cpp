@@ -5,12 +5,7 @@ namespace WindowsRender {}
 namespace MainWindow {
 ID3D11Device *get_pd3dDevice(Render::BackendData &bd) { return bd.pd3dDevice; }
 
-void Show(Render::BackendData &bd) {
-  ::ShowWindow(bd.hwnd, SW_SHOW);
-  ::SetForegroundWindow(bd.hwnd);
-}
 
-void Hide(Render::BackendData &bd) { ::ShowWindow(bd.hwnd, SW_HIDE); }
 
 bool IsVisible(Render::BackendData &bd) {
   return bd.hwnd && ::IsWindowVisible(bd.hwnd);
@@ -71,13 +66,6 @@ void SetDragMode(HWND hWnd, bool enabled) {
                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
 }
 
-void toggleAutoHide(AppState &app) {
-  if (SettingsWindow::IsVisible()) {
-    app.toggleAutoHideRequested = true;
-  } else {
-    app.config.overlay.autoHide = !app.config.overlay.autoHide;
-  }
-}
 
 void SetObsMode(HWND hWnd, bool enabled, const AppState &app) {
   int windowWidth{(int)(app.layout.windowWidth * MainWindow::getG_MainScale())};
@@ -118,14 +106,5 @@ void SetObsMode(HWND hWnd, bool enabled, const AppState &app) {
 
 bool overlayChanged(Config::Overlay &outPrevOv, const AppState &app);
 
-void toggleOverlay(AppState &app) {
-  if (!MainWindow::IsVisible()) {
-    // app.hideOverlay = false;
-    MainWindow::Show();
-  } else {
-    // app.hideOverlay = true;
-    MainWindow::Hide();
-  }
-}
 
 } // namespace MainWindow
