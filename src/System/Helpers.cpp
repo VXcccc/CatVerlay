@@ -6,10 +6,11 @@
 #include "imgui.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
-#include <dwmapi.h>
 #include <filesystem>
 #include <functional>
+#include <iostream>
 #include <libloaderapi.h>
 #include <string>
 #include <string_view>
@@ -22,24 +23,46 @@
 
 namespace Helper {
 
-//TODO rewrite this to crossplatform popup
+// TODO rewrite this to crossplatform popup
 
-// [[noreturn]] void fatalError(const wchar_t *message) {
-//   MessageBox(NULL, message, L"CatVerlay Fatal Error", MB_OK | MB_ICONERROR);
-//   std::exit(EXIT_FAILURE);
-// }
-//
-// std::wstring strToWide(const std::string &str) {
-//   return std::wstring(str.begin(), str.end());
-// }
-//
-// void errorMesBox(const wchar_t *message) {
-//   MessageBox(NULL, message, L"CatVerlay Error", MB_OK | MB_ICONERROR);
-// }
-//
-// void errorMesBox(const std::string &str) {
-//   Helper::errorMesBox(strToWide(str).c_str());
-// }
+#ifdef CATVERLAY_WIN32
+
+std::wstring strToWide(const std::string &str) {
+  return std::wstring(str.begin(), str.end());
+}
+
+[[noreturn]] void fatalError(const std::string &message) {
+  Helper::fatafatalError(strToWide(str).c_str());
+}
+
+static void fatalError(const wchar_t *message) {
+  MessageBox(NULL, message, L"CatVerlay Fatal Error", MB_OK | MB_ICONERROR);
+  std::exit(EXIT_FAILURE);
+}
+
+void errorMesBox(const std::string &str) {
+  Helper::errorMesBox(strToWide(str).c_str());
+}
+
+static void errorMesBox(const wchar_t *message) {
+  MessageBox(NULL, message, L"CatVerlay Error", MB_OK | MB_ICONERROR);
+}
+
+#endif
+
+#ifdef CATVERLAY_LINUX
+
+[[noreturn]] void fatalError(const std::string &str) {
+  std::cerr << "Fatal error: " << str;
+  std::exit(EXIT_FAILURE);
+}
+
+std::wstring strToWide(const std::string &str) {
+  return std::wstring(str.begin(), str.end());
+}
+
+void errorMesBox(const std::string &str) { std::cerr << "Error: " << str; }
+#endif
 
 void openReleasesPage() {
 #ifdef CATVERLAY_WIN32

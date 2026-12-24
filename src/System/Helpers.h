@@ -36,7 +36,7 @@ private:
 
 std::wstring strToWide(const std::string &str);
 
-[[noreturn]] void fatalError(const wchar_t *message);
+[[noreturn]] void fatalError(const std::string& str);
 void errorMesBox(const wchar_t *message);
 void errorMesBox(const std::string &str);
 

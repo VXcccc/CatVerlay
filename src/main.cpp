@@ -13,62 +13,36 @@
 //
 // See LICENSE for the full license text.
 
-#include "Paths.h"
-#include "Vulkan.h"
-#include "imgui_impl_glfw.h"
-#include "imgui_impl_vulkan.h"
-#include <GLFW/glfw3.h>
-#include <cstdio>
-#include <filesystem>
-#include <vulkan/vulkan_core.h>
-#ifndef DEBUG_CATVERLAY
-// #define DEBUG_CATVERLAY
-#endif
-
+#include "AnalogKeyboard.h"
 #include "AppState.h"
 #include "Config.h"
 #include "Constants.h"
 #include "Fonts.h"
 #include "Helpers.h"
+#include "Hotkeys.h"
 #include "Images.h"
+#include "InstanceLock.h"
 #include "Keyboard.h"
 #include "Layouts.h"
-#include "OverlayCore.h"
+#include "MainWindow.h"
 #include "Mouse.h"
+#include "Paths.h"
+#include "Process.h"
+#include "Render.h"
 #include "SettingsWindow.h"
 #include "Sound.h"
 #include "Tray.h"
 #include "imgui.h"
+#include "imgui_impl_glfw.h"
+#include <GLFW/glfw3.h>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <conio.h>
+#include <csignal>
+#include <cstdio>
 #include <cstdlib>
-#include <hidclass.h>
-#include <hidusage.h>
-#include <iostream>
-#include <tchar.h>
-#include <vector>
-
-#ifdef APP_USE_VULKAN_DEBUG_REPORT
-VKAPI_ATTR VkBool32 VKAPI_CALL
-debug_report(VkDebugReportFlagsEXT flags, VkDebugReportObjectTypeEXT objectType,
-             uint64_t object, size_t location, int32_t messageCode,
-             const char *pLayerPrefix, const char *pMessage, void *pUserData) {
-  (void)flags;
-  (void)object;
-  (void)location;
-  (void)messageCode;
-  (void)pUserData;
-  (void)pLayerPrefix; // Unused arguments
-  fprintf(stderr, "[vulkan] Debug report from ObjectType: %i\nMessage: %s\n\n",
-          objectType, pMessage);
-  return VK_FALSE;
-}
-#endif // APP_USE_VULKAN_DEBUG_REPORT
-       //
-
-static Vulkan::Data g_bd{};
+#include <filesystem>
+#include <string>
 
 class Timer {
 private:
@@ -85,15 +59,8 @@ public:
   }
 };
 
-float getDeltaTime(std::chrono::steady_clock::time_point &outLastDeltaTime) {
-  auto now{std::chrono::steady_clock::now()};
-
-  float dt{std::chrono::duration<float>(now - outLastDeltaTime).count()};
-
-  outLastDeltaTime = now;
-
-  return dt;
-}
+volatile std::sig_atomic_t g_terminateRequested = 0;
+void onTerminateSignal(int) { g_terminateRequested = 1; }
 
 void initTasks(AppState &app) {
   Config::LoadActiveConfig(app.config);
@@ -112,6 +79,9 @@ void initTasks(AppState &app) {
 
   Layouts::refreshLayouts();
 
+  // Note: this asks MainWindow to resize the overlay before the window exists;
+  // MainWindow/Render treat that as a no-op, and the window is created with the
+  // final size right after.
   if (!(Layouts::loadLayout(app.config.selectedLayout, app))) {
     Helper::errorMesBox(std::string("Missing layout: ") +
                         app.config.selectedLayout);
@@ -120,8 +90,13 @@ void initTasks(AppState &app) {
   Sound::refreshSounds();
 
   if (!(Sound::initAudio())) {
+#ifdef CATVERLAY_WIN32
     Helper::fatalError(L"Failed to init audio backends\nTry: vcpkg install "
                        L"libvorbis --triplet x64-mingw-dynamic");
+#else
+    Helper::fatalError("Failed to init audio backends\nIs an audio device "
+                       "available, and libvorbis installed?");
+#endif
   }
 
   if (!(Sound::loadSoundPack(app.config.soundPack.name, app.soundPack))) {
@@ -137,16 +112,27 @@ void initTasks(AppState &app) {
   Images::refreshImagePacks();
 }
 
+void handleObsMode(AppState &app) {
+  if (app.config.misc.obsMode != app.previousObsMode) {
+    MainWindow::SetObsMode(app.config.misc.obsMode, app);
+    app.previousObsMode = app.config.misc.obsMode;
+  }
+}
+
+} // namespace
+
 // Main code
 int main(int, char **) {
-  // timeBeginPeriod(1);
+  std::signal(SIGINT, onTerminateSignal);
+  std::signal(SIGTERM, onTerminateSignal);
+
+  // move to other function
 #ifdef CATVERLAY_WIN32
   CreateMutexA(0, FALSE, "Local\\CATVERLAY");
   if (GetLastError() == ERROR_ALREADY_EXISTS)
     Helper::fatalError(L"CatVerlay already running");
 #endif // CATVERLAY_WIN32
 
-  glfwSetErrorCallback(Vulkan::glfw_error_callback);
   if (!glfwInit())
     return 1;
 
@@ -180,20 +166,6 @@ int main(int, char **) {
       glfwGetRequiredInstanceExtensions(&extensions_count);
   for (uint32_t i = 0; i < extensions_count; i++)
     extensions.push_back(glfw_extensions[i]);
-  Vulkan::Setup(extensions, g_bd);
-
-  // Create window surface
-  VkSurfaceKHR surface;
-  VkResult err{
-      glfwCreateWindowSurface(g_bd.Instance, window, g_bd.Allocator, &surface)};
-  Vulkan::check_vk_result(err);
-
-  // Create Framebuffers
-  int w;
-  int h;
-  glfwGetFramebufferSize(window, &w, &h);
-  ImGui_ImplVulkanH_Window *wd = &g_bd.MainWindowData;
-  Vulkan::SetupWindow(wd, surface, w, h, g_bd);
 
 #ifdef CATVERLAY_WIN32
   // windows
@@ -247,7 +219,6 @@ int main(int, char **) {
 
   // Setup Dear ImGui style
   ImGui::StyleColorsDark();
-  // ImGui::StyleColorsLight();
 
   // Setup scaling
   ImGuiStyle &style = ImGui::GetStyle();
@@ -259,26 +230,6 @@ int main(int, char **) {
       main_scale; // Set initial font scale. (in docking branch: using
                   // io.ConfigDpiScaleFonts=true automatically overrides this
                   // for every window depending on the current monitor)
-
-  // Setup platform/render Backends
-  ImGui_ImplGlfw_InitForVulkan(window, true);
-  ImGui_ImplVulkan_InitInfo init_info = {};
-  // init_info.ApiVersion = VkApplicationInfo::apiVersion;
-  init_info.Instance = g_bd.Instance;
-  init_info.PhysicalDevice = g_bd.PhysicalDevice;
-  init_info.Device = g_bd.Device;
-  init_info.QueueFamily = g_bd.QueueFamily;
-  init_info.Queue = g_bd.Queue;
-  init_info.PipelineCache = g_bd.PipelineCache;
-  init_info.DescriptorPool = g_bd.DescriptorPool;
-  init_info.MinImageCount = g_bd.MinImageCount;
-  init_info.ImageCount = wd->ImageCount;
-  init_info.Allocator = g_bd.Allocator;
-  init_info.PipelineInfoMain.RenderPass = wd->RenderPass;
-  init_info.PipelineInfoMain.Subpass = 0;
-  init_info.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
-  init_info.CheckVkResultFn = Vulkan::check_vk_result;
-  ImGui_ImplVulkan_Init(&init_info);
 
 #ifdef CATVERLAY_WIN32
   // Setup Platform/Renderer backends
@@ -342,25 +293,6 @@ int main(int, char **) {
 
     // handleObsMode(app);
     glfwPollEvents();
-
-    // Resize swap chain?
-    int fb_width;
-    int fb_height;
-    glfwGetFramebufferSize(window, &fb_width, &fb_height);
-    if (fb_width > 0 && fb_height > 0 &&
-        (g_bd.SwapChainRebuild || g_bd.MainWindowData.Width != fb_width ||
-         g_bd.MainWindowData.Height != fb_height)) {
-      ImGui_ImplVulkan_SetMinImageCount(g_bd.MinImageCount);
-      ImGui_ImplVulkanH_CreateOrResizeWindow(
-          g_bd.Instance, g_bd.PhysicalDevice, g_bd.Device, wd, g_bd.QueueFamily,
-          g_bd.Allocator, fb_width, fb_height, g_bd.MinImageCount, 0);
-      g_bd.MainWindowData.FrameIndex = 0;
-      g_bd.SwapChainRebuild = false;
-    }
-    if (glfwGetWindowAttrib(window, GLFW_ICONIFIED) != 0) {
-      ImGui_ImplGlfw_Sleep(10);
-      continue;
-    }
 
     // for wnd proc
 #ifdef CATVERLAY_WIN32
@@ -501,7 +433,6 @@ int main(int, char **) {
     firstFrame = false;
 
     // Start the Dear ImGui frame
-    ImGui_ImplVulkan_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 
@@ -533,18 +464,9 @@ int main(int, char **) {
     const float clear_color_with_alpha[4] = {
         clear_color.x * clear_color.w, clear_color.y * clear_color.w,
         clear_color.z * clear_color.w, clear_color.w};
-    ImGui::Render();
     ImDrawData *draw_data = ImGui::GetDrawData();
     const bool is_minimized =
         (draw_data->DisplaySize.x <= 0.0f || draw_data->DisplaySize.y <= 0.0f);
-    if (!is_minimized) {
-      wd->ClearValue.color.float32[0] = clear_color.x * clear_color.w;
-      wd->ClearValue.color.float32[1] = clear_color.y * clear_color.w;
-      wd->ClearValue.color.float32[2] = clear_color.z * clear_color.w;
-      wd->ClearValue.color.float32[3] = clear_color.w;
-      Vulkan::FrameRender(wd, draw_data, g_bd);
-      Vulkan::FramePresent(wd, g_bd);
-    }
 
     // SettingsWindow::RenderFrame(app);
 
@@ -556,17 +478,8 @@ int main(int, char **) {
 
   // Cleanup
   // Cleanup
-  err = vkDeviceWaitIdle(g_bd.Device);
-  Vulkan::check_vk_result(err);
-  ImGui_ImplVulkan_Shutdown();
-  ImGui_ImplGlfw_Shutdown();
-  ImGui::DestroyContext();
 
-  Vulkan::CleanupWindow(&g_bd.MainWindowData, g_bd);
-  Vulkan::Cleanup(g_bd);
 
-  glfwDestroyWindow(window);
-  glfwTerminate();
 
   // Tray::remove();
 

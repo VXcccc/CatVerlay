@@ -59,7 +59,12 @@
       "name": "linux-debug",
       "displayName": "Linux Debug",
       "inherits": "base-linux",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+      "cacheVariables": { 
+
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+				"CMAKE_BUILD_TYPE": "Debug" 
+			}
     },
     {
       "name": "linux-release",
