@@ -1,5 +1,5 @@
 #pragma once
-#include "AnalogKeyboard.h"
+// #include "AnalogKeyboard.h"
 #include "Config.h"
 #include "Constants.h"
 #include "imgui.h"
@@ -35,7 +35,7 @@ struct KeyVisual {
   bool active{false};
   float scale{1.0f};
   KeyColors colors{};
-  Analog::State analog{};
+  // Analog::State analog{};
 };
 
 struct State {

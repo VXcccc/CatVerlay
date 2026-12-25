@@ -1,11 +1,11 @@
 #pragma once
 
-#include "AnalogKeyboard.h"
+// #include "AnalogKeyboard.h"
 #include "Constants.h"
 #include "Fonts.h"
 #include "Helpers.h"
 #include "Hotkeys.h"
-#include "Images.h"
+// #include "Images.h"
 #include "Layouts.h"
 #include "Mouse.h"
 #include "Sound.h"
@@ -84,7 +84,7 @@ struct AnalogTheme {
   ColorRGBA pressedColor{255, 0, 0, 255};
   bool enableHallText{false};
   ColorRGBA textColor{255, 0, 0, 255};
-  Analog::AnimType animType{Analog::AnimType::Up};
+  // Analog::AnimType animType{Analog::AnimType::Up};
 };
 
 enum class AnimType { Scale, Lift, MaxAnimTypes };
@@ -154,7 +154,7 @@ struct Settings {
   Fonts::Font font{};
   Misc misc{};
   std::string configName{};
-  Images::Pack imagePack{};
+  // Images::Pack imagePack{};
 };
 
 // available config file names

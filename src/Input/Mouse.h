@@ -5,7 +5,6 @@
 #include <array>
 #include <deque>
 #include <string>
-#include <windows.h>
 
 struct AppState;
 namespace Config {

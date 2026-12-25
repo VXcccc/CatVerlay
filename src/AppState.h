@@ -2,7 +2,7 @@
 
 #include "Config.h"
 #include "Hotkeys.h"
-#include "Images.h"
+// #include "Images.h"
 #include "Keyboard.h"
 #include "Layouts.h"
 #include "Mouse.h"
@@ -13,7 +13,7 @@ struct AppState {
   Keyboard::State keyboard{};
   Config::Settings config{};
   Layouts::Layout layout{};
-  Images::Pack imagePack{};
+  // Images::Pack imagePack{};
   Sound::PackVK soundPack{};
   Mouse::State mouse{};
   // Binds::RecordingState bindRecordState{};

@@ -1,6 +1,5 @@
 #pragma once
 
-// #include "Config/Config.h"
 #include "imgui.h"
 #include <array>
 #include <exception>
@@ -37,7 +36,6 @@ private:
 std::wstring strToWide(const std::string &str);
 
 [[noreturn]] void fatalError(const std::string& str);
-void errorMesBox(const wchar_t *message);
 void errorMesBox(const std::string &str);
 
 struct TempText {

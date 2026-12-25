@@ -33,23 +33,23 @@ set(CATVERLAY_SOURCES
 								src/main.cpp
 
 								# src/System/Tray.cpp
-								# src/System/Paths.cpp
+								src/System/Paths.cpp
 								src/System/Helpers.cpp
 
 								src/Configs/Config.cpp
 								src/Configs/JsonParser.cpp
 
-								# src/Input/Hotkeys.cpp
+								src/Input/Hotkeys.cpp
 								src/Input/Mouse.cpp
 								src/Input/Keyboard.cpp
-								# src/Input/AnalogKeyboard.cpp
+								src/Input/AnalogKeyboard.cpp
 
 								src/Media/Sound.cpp
-								# src/Media/Fonts.cpp
+								src/Media/Fonts.cpp
 								# src/Media/Images.cpp
 
 								# src/UI/SettingsWindow.cpp
-								# src/UI/MainWindow.cpp
+								src/UI/MainWindow.cpp
 								src/UI/Layouts.cpp
 
 								src/Render/SoftRaster.cpp
@@ -137,7 +137,7 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
 
 if(WIN32)
 	target_compile_definitions(${PROJECT_NAME} PRIVATE UNICODE _UNICODE)
-	target_compile_definitions(${PROJECT_NAME} PRIVATE CATVERLAY_WIN32)
+	target_compile_definitions(${PROJECT_NAME} PRIVATE CATVERLAY_WIN)
 elseif(UNIX)
 	target_compile_definitions(${PROJECT_NAME} PRIVATE CATVERLAY_LINUX)
 	if(OVERLAY_WAYLAND AND WAYLAND_CLIENT_FOUND)

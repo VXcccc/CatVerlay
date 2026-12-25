@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Constants.h"
-#include "IMainOverlay.h"
 #include <array>
 #include <bitset>
 #include <cstddef>
@@ -53,5 +52,5 @@ void recordBind(const BindsVector &binds, AppState &app, RecordingState &state);
 
 void handleBinds(AppState &app);
 
-BindsVector syncBindsOrder(const BindsVector &prevBinds, IMainOverlay &ov);
+BindsVector syncBindsOrder(const BindsVector &prevBinds);
 } // namespace Binds

@@ -5,6 +5,7 @@
 #include "Helpers.h"
 #include "IMainOverlay.h"
 #include "Keyboard.h"
+#include "MainWindow.h"
 #include "OverlayCore.h"
 #include "SettingsWindow.h"
 #include "Tray.h"
@@ -43,24 +44,23 @@ static_assert(defaultBinds.size() ==
                   static_cast<std::size_t>(BindType::MaxbindTypes),
               "default binds array out of sync with bind type enum");
 
-void handleBindType(const BindType type, AppState &app, IMainOverlay &ov,
-                    ISettingsWindow &settings) {
+void handleBindType(const BindType type, AppState &app) {
   switch (type) {
   case BindType::dragMode:
     app.dragMode = !app.dragMode;
-    ov.setDragMode(app.dragMode);
+    MainWindow::setDragMode(app.dragMode, app);
     break;
   case BindType::toggleOverlay:
-    OverlayCore::toggleOverlay(ov);
+    MainWindow::toggleOverlay(app);
     break;
   case BindType::toggleSettings:
     SettingsWindow::toggleWindow();
     break;
   case BindType::exit:
-    ov.close();
+    MainWindow::close();
     break;
   case BindType::autoHide:
-    OverlayCore::toggleAutoHide(app, settings);
+    MainWindow::toggleAutoHide(app);
     break;
 
     // case BindType::resizeMode:
@@ -84,7 +84,7 @@ static bool isModifersPressed(const std::vector<int> &modifierKeys,
   return true;
 }
 
-void handleBinds(AppState &app, IMainOverlay &ov, ISettingsWindow &settings) {
+void handleBinds(AppState &app) {
   if (app.bindJustRecorded) {
     app.bindJustRecorded = false;
     return;
@@ -107,7 +107,7 @@ void handleBinds(AppState &app, IMainOverlay &ov, ISettingsWindow &settings) {
 
   if (best) {
     const BindType type = best->type;
-    handleBindType(type, app, ov, settings);
+    handleBindType(type, app);
   }
 }
 
@@ -138,7 +138,8 @@ static bool isModifierVk(int vk) {
          (vk >= VK_LSHIFT && vk <= VK_RMENU); // 0xA0..0xA5
 }
 
-// doesnt tested cuz i cant compile right now
+// TODO
+//  doesnt tested cuz i cant compile right now
 void recordBind(const BindsVector &binds, AppState &app,
                 RecordingState &state) {
   // if you want to add more modifierKeys add vk codes to this array and change
