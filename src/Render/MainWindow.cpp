@@ -16,6 +16,8 @@
 #include <unistd.h>
 #endif
 
+static MainWindow::RenderHook g_render_hook = nullptr;
+
 namespace MainWindow {
 // void toggleAutoHide(AppState &app) {
 //   if (SettingsWindow::IsVisible()) {
@@ -24,6 +26,9 @@ namespace MainWindow {
 //     app.config.overlay.autoHide = !app.config.overlay.autoHide;
 //   }
 // }
+
+void setRenderHook(RenderHook hook) { g_render_hook = std::move(hook); }
+MainWindow::RenderHook getRenderHook() { return g_render_hook; }
 
 ImVec4 getClearColor(const AppState &app) {
   return app.config.misc.obsMode
@@ -61,7 +66,6 @@ bool isInstanceLocked() {
 void setObsMode(bool enabled, const AppState &app) {}
 void applyOverlayPosition(const AppState &app) {}
 void applyOverlaySize(const AppState &app) {}
-
 
 void handleObsMode(AppState &app) {
   if (app.config.misc.obsMode != app.previousObsMode) {

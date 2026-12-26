@@ -83,17 +83,19 @@ struct client_state {
   wl_region *region;
 
   // State
-  float offset;
+  MainWindow::RenderHook render_hook;
   uint32_t last_frame;
   int width;
   int height;
+  float scale;
   bool closed;
   bool configured;
+  bool has_abgr;
+  float dt;
 };
 
-static client_state g_state{
-    .width = 640,
-    .height = 480,
+static client_state g_state {
+  .width = 640, .height = 480
 };
 
 static void wl_buffer_release(void *data, struct wl_buffer *wl_buffer) {
@@ -104,10 +106,21 @@ static const wl_buffer_listener buffer_listener = {
     .release = wl_buffer_release,
 };
 
-static constexpr uint32_t pack_argb8888(uint8_t a, uint8_t r, uint8_t g,
-                                        uint8_t b) {
-  return (static_cast<uint32_t>(a) << 24) | (static_cast<uint32_t>(r) << 16) |
-         (static_cast<uint32_t>(g) << 8) | static_cast<uint32_t>(b);
+static constexpr void put_pixel(uint8_t *data, int width, int x, int y,
+                                uint8_t r, uint8_t g, uint8_t b, uint8_t a,
+                                bool abgr) {
+  uint8_t *p = data + (y * width + x) * 4;
+  if (abgr) {
+    p[0] = r;
+    p[1] = g;
+    p[2] = b;
+    p[3] = a;
+  } else {
+    p[0] = b;
+    p[1] = g;
+    p[2] = r;
+    p[3] = a;
+  }
 }
 
 wl_buffer *draw_frame(client_state *state) {
@@ -119,7 +132,7 @@ wl_buffer *draw_frame(client_state *state) {
     return NULL;
   }
 
-  uint32_t *data = static_cast<uint32_t *>(
+  auto *data = static_cast<uint8_t *>(
       mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0));
   if (data == MAP_FAILED) {
     close(fd);
@@ -127,24 +140,24 @@ wl_buffer *draw_frame(client_state *state) {
   }
 
   struct wl_shm_pool *pool = wl_shm_create_pool(state->shm, fd, size);
+  uint32_t fmt =
+      state->has_abgr ? WL_SHM_FORMAT_ABGR8888 : WL_SHM_FORMAT_ARGB8888;
   struct wl_buffer *buffer = wl_shm_pool_create_buffer(
-      pool, 0, state->width, state->height, stride, WL_SHM_FORMAT_ARGB8888);
+      pool, 0, state->width, state->height, stride, fmt);
   wl_shm_pool_destroy(pool);
   close(fd);
 
-  int offset = static_cast<int>(state->offset) % 8;
-  for (int y = 0; y < state->height; ++y) {
-    for (int x = 0; x < state->width; ++x) {
-      if ((x + y / 8 * 8) % 16 < 8) {
-        if (((x + offset) + (y + offset) / 8 * 8) % 16 < 8) {
-          data[y * state->width + x] = pack_argb8888(255, 255, 0, 0);
-        } else {
-          data[y * state->width + x] = pack_argb8888(255, 0, 255, 0);
-        }
-      }
-    }
-  }
 
+  // for (int y = 0; y < state->height; ++y) {
+  //   for (int x = 0; x < state->width; ++x) {
+  //     put_pixel(data, state->width, x, y, 255, 255, 0, 128, state->has_abgr);
+  //   }
+  // }
+
+  uint8_t *px = static_cast<uint8_t *>(static_cast<void *>(data));
+  memset(px, 0, size);
+  if (state->render_hook)
+    state->render_hook(px, state->width, state->height, stride, state->dt);
   munmap(data, size);
   wl_buffer_add_listener(buffer, &buffer_listener, nullptr);
   return buffer;
@@ -162,7 +175,7 @@ struct FrameHandler {
     // Update scroll amount at 24 pixels per second
     if (state->last_frame != 0) {
       int elapsed = time - state->last_frame;
-      state->offset += elapsed / 1000.0 * 24;
+      state->dt += elapsed / 1000.0;
     }
 
     // sumbit a new frame
@@ -200,7 +213,7 @@ static void wlr_surface_configure(void *data, zwlr_layer_surface_v1 *surface,
     wl_callback *cb = wl_surface_frame(state->surface);
     wl_callback_add_listener(cb, &FrameHandler::listener, state);
 
-		//making click through
+    // making click through
     state->region = wl_compositor_create_region(state->compositor);
     wl_surface_set_input_region(state->surface, state->region);
     wl_region_destroy(state->region);
@@ -219,6 +232,17 @@ static void wlr_surface_closed(void *data, zwlr_layer_surface_v1 *surface) {
 static const zwlr_layer_surface_v1_listener wlr_listener{
     .configure = wlr_surface_configure, .closed = wlr_surface_closed};
 
+static void shm_format(void *data, struct wl_shm *wl_shm, uint32_t format) {
+  client_state *state = static_cast<client_state *>(data);
+  if (format == WL_SHM_FORMAT_ABGR8888) {
+    state->has_abgr = true;
+  } else {
+    state->has_abgr = false;
+  }
+}
+
+static const wl_shm_listener shm_listener{.format = shm_format};
+
 static void registry_global(void *data, wl_registry *registry, uint32_t name,
                             const char *interface, uint32_t version) {
   client_state *state = static_cast<client_state *>(data);
@@ -226,6 +250,7 @@ static void registry_global(void *data, wl_registry *registry, uint32_t name,
   if (strcmp(interface, wl_shm_interface.name) == 0) {
     state->shm = static_cast<wl_shm *>(
         wl_registry_bind(registry, name, &wl_shm_interface, 1));
+    // wl_shm_add_listener(state->shm, &shm_listener, state);
 
   } else if (strcmp(interface, wl_compositor_interface.name) == 0) {
     state->compositor = static_cast<wl_compositor *>(
@@ -249,6 +274,7 @@ static const wl_registry_listener registry_listener{
 namespace MainWindow {
 bool init() {
   client_state *state = &g_state;
+  state->render_hook = getRenderHook();
 
   state->display = wl_display_connect(nullptr);
   state->registry = wl_display_get_registry(state->display);
@@ -259,7 +285,7 @@ bool init() {
     Helper::errorMesBox("Critical error something from this list couldnt load "
                         "wl_compositor , "
                         "wlr_shell , wl_shm");
-    return 1;
+    return false;
   }
   state->surface = wl_compositor_create_surface(state->compositor);
   state->wlr_surface = zwlr_layer_shell_v1_get_layer_surface(
@@ -267,19 +293,28 @@ bool init() {
       ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, "CatVerlay");
 
   zwlr_layer_surface_v1_add_listener(state->wlr_surface, &wlr_listener, state);
-  // zwlr_layer_surface_v1_set_anchor(state->wlr_surface,
-  //                                  ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP |
-  //                                      ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM |
-  //                                      ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT |
-  //                                      ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT);
+  zwlr_layer_surface_v1_set_anchor(state->wlr_surface,
+                                   ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM |
+                                       ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT);
   zwlr_layer_surface_v1_set_size(state->wlr_surface, state->width,
                                  state->height);
   wl_surface_commit(state->surface);
 
+  return true;
+}
+
+bool pumpEvents() {
+  client_state *state = &g_state;
+
   while (!state->closed && wl_display_dispatch(state->display) != -1) {
+    return true;
   }
+  return false;
+}
+
+void shutdown() {
+  client_state *state = &g_state;
 
   wl_display_disconnect(state->display);
-  return 0;
 }
 } // namespace MainWindow

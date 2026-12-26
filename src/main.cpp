@@ -21,6 +21,7 @@
 // #include "Images.h"
 // #include "Keyboard.h"
 // #include "Layouts.h"
+#include "Keyboard.h"
 #include "MainWindow.h"
 // #include "Mouse.h"
 // #include "Paths.h"
@@ -29,6 +30,7 @@
 // #include "Sound.h"
 // #include "Tray.h"
 #include "imgui.h"
+#include "imgui_internal.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -111,6 +113,21 @@ void initTasks(AppState &app) {
   // // Images::refreshImagePacks();
 }
 
+static void renderHook(uint8_t *px, int w, int h, int stride, float dt) {
+  auto &io = ImGui::GetIO();
+  io.DisplaySize = ImVec2(w, h);
+  io.DisplayFramebufferScale = ImVec2(1, 1);
+  io.DeltaTime = dt > 0 ? dt : 1.f / 60.f;
+  ImDrawList *drawlist = ImGui::GetBackgroundDrawList();
+
+  ImGui::NewFrame();
+  drawlist->AddRectFilled(ImVec2(20, 20), ImVec2(220, 120),
+                          IM_COL32(255, 80, 80, 200), 12.f);
+  ImGui::Render();
+
+  SoftRaster::render(ImGui::GetDrawData(), SoftTarget{px, w, h, stride});
+}
+
 volatile std::sig_atomic_t g_terminateRequested = 0;
 void onTerminateSignal(int) { g_terminateRequested = 1; }
 // Main code
@@ -187,7 +204,6 @@ int main(int, char **) {
   // MainWindow::setObsMode(app.config.misc.obsMode, app);
 
   // Main loop variables
-  bool done = false;
 
   // arrays for full keyboard
   bool firstFrame = true;
@@ -200,9 +216,10 @@ int main(int, char **) {
   // deltaTime
   // TODO
 
+  MainWindow::setRenderHook(renderHook);
   MainWindow::init();
 
-  while (!done) {
+  while (MainWindow::pumpEvents()) {
     const auto frameStart{std::chrono::steady_clock::now()};
 
     // Fonts::updateFont(lastAppliedFont, Fonts::overlayFont, app.config.font);
@@ -324,11 +341,11 @@ int main(int, char **) {
     //     std::abs(app.mouse.getOffsetY()) > app.mouse.getSensivity() ||
     //     scrollActive};
 
-    const bool needsRender{/*anyKeyChanged ||*/ firstFrame
-                           // mouseIndicatorActive || animationActive ||
-                           // overlayPropertiesChanged
-                           /*(g_ResizeWidth != 0 && g_ResizeHeight != 0) ||*/
-                           /*SettingsWindow::IsVisible()*/};
+    // const bool needsRender{/*anyKeyChanged ||*/ firstFrame
+    // mouseIndicatorActive || animationActive ||
+    // overlayPropertiesChanged
+    /*(g_ResizeWidth != 0 && g_ResizeHeight != 0) ||*/
+    // /*SettingsWindow::IsVisible()*/};
 
     // const bool anyKeyHeld{
     //     app.keyboard.anyKeyHeld(app.layout) ||
@@ -350,12 +367,12 @@ int main(int, char **) {
     //   app.hideOverlay = false;
     // }
 
-    if (!needsRender) {
-      // SettingsWindow::RenderFrame(app);
-      // fpsLimitter(frameStart, app.config.misc.vsync ? g_vSyncRefreshRate
-      //                                               : app.config.misc.fps);
-      continue;
-    }
+    // if (!needsRender) {
+    //   // SettingsWindow::RenderFrame(app);
+    //   // fpsLimitter(frameStart, app.config.misc.vsync ? g_vSyncRefreshRate
+    //   //                                               :
+    //   app.config.misc.fps); continue;
+    // }
 
     firstFrame = false;
 
@@ -408,6 +425,7 @@ int main(int, char **) {
   // Cleanup
   // SettingsWindow::Shutdown();
   // Sound::ShutdownAudio();
+  MainWindow::shutdown();
   ImGui::DestroyContext();
 
   // TODO make platform specific MainWindow::cleanup()

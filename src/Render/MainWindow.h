@@ -43,14 +43,20 @@ struct Frame {
   float scale;
 };
 
+using RenderHook = void (*)(uint8_t *px, int w, int h, int stride, float dt);
+
 bool init();
 // false = close
-bool pumpEvents(int timeoutMs);
+bool pumpEvents();
 bool beginFrame(Frame &);
 void endFrame(const Frame &);
 void shutdown();
 
 // Not platform specific functions
 ImVec4 getClearColor(const AppState &app);
+
+//Render
+void setRenderHook(RenderHook hook);
+MainWindow::RenderHook getRenderHook();
 
 } // namespace MainWindow
