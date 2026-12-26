@@ -17,10 +17,10 @@
 #include <string>
 #include <vector>
 
-#ifdef CATVERLAY_WIN32
+#ifdef CATVERLAY_WIN
 #include <windows.h>
 #include <winuser.h>
-#endif // CATVERLAY_WIN32
+#endif // CATVERLAY_WIN
 
 namespace Fonts {
 std::vector<std::string> fonts{};
@@ -119,7 +119,7 @@ void updateFont(Font &outLastAppliedFont, ImFont *&activeFont, Font &font) {
 // okay i think for linux im maybe gonna remove caps lock handling cuz of
 // redudancy
 bool isLetterKey(int vkCode) {
-#ifdef CATVERLAY_WIN32
+#ifdef CATVERLAY_WIN
   HWND foreground{GetForegroundWindow()};
   DWORD threadId{GetWindowThreadProcessId(foreground, nullptr)};
   HKL layout{GetKeyboardLayout(threadId)};
@@ -144,7 +144,7 @@ bool isLetterKey(int vkCode) {
 // }
 
 std::string changeStringCase(std::string_view label, bool upper) {
-#ifdef CATVERLAY_WIN32
+#ifdef CATVERLAY_WIN
   int wlen{MultiByteToWideChar(CP_UTF8, 0, label.data(), (int)label.size(),
                                nullptr, 0)};
   std::wstring wide(wlen, L'\0');
@@ -242,9 +242,9 @@ std::string handleLetterCase(const Keyboard::KeyBitSet &keysDown, Font &font,
                              const Layouts::Key &key) {
 
   // todo get the state of capslock on linux
-#ifdef CATVERLAY_WIN32
+#ifdef CATVERLAY_WIN
   bool capsLockDown{(GetKeyState(VK_CAPITAL) & 1) != 0};
-#endif // CATVERLAY_WIN32
+#endif // CATVERLAY_WIN
 
 #ifdef CATVERLAY_LINUX
   bool capsLockDown{};

@@ -55,7 +55,7 @@ void shutdown();
 // Not platform specific functions
 ImVec4 getClearColor(const AppState &app);
 
-//Render
+// Render
 void setRenderHook(RenderHook hook);
 MainWindow::RenderHook getRenderHook();
 

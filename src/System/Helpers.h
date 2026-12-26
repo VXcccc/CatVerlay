@@ -35,7 +35,7 @@ private:
 
 std::wstring strToWide(const std::string &str);
 
-[[noreturn]] void fatalError(const std::string& str);
+[[noreturn]] void fatalError(const std::string &str);
 void errorMesBox(const std::string &str);
 
 struct TempText {
@@ -75,7 +75,7 @@ std::string getFileCreateError(Helper::FileCreateResult result);
 
 bool isWindowsThemeLight();
 
-#ifdef CATVERLAY_WIN32
+#ifdef CATVERLAY_WIN
 void applyDarkMode(HWND hwnd);
 #endif
 

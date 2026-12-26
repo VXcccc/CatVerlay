@@ -1,18 +1,27 @@
 #include "Paths.h"
 #include "Constants.h"
 #include "Fonts.h"
-#include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <filesystem>
 #include <optional>
-#include <shlobj.h>
+#include <string>
 #include <string_view>
 #include <vector>
+#ifdef CATVERLAY_WIN
+#include <shlobj.h>
 #include <windows.h>
+#endif
+#ifdef CATVERLAY_LINUX
+#include <spawn.h>
+#include <thread>
+#include <wait.h>
+#endif
 
 namespace Paths {
 namespace {
 std::filesystem::path categoryDirectory(std::string_view category) {
+  // if linux the version is always portable only
   if (Consts::IS_PORTABLE) {
     return getExecutableDir() / "Assets" / std::string{category};
   }
@@ -31,9 +40,27 @@ bool ensureCategoryDirectory(std::string_view category) {
   return std::filesystem::create_directories(path);
 }
 
+#ifdef CATVERLAY_WIN
+void openPath(const std::filesystem::path &path) {
+  ShellExecute(NULL, L"open", path.c_str(), NULL, NULL, SW_SHOWDEFAULT);
+}
+#endif
+
+#ifdef CATVERLAY_LINUX
+void openPath(const std::filesystem::path &path) {
+  std::string cmd{"xdg-open"};
+  std::string arg{path.string()};
+  char *argv[]{cmd.data(), arg.data(), nullptr};
+  pid_t pid{};
+  if (posix_spawnp(&pid, "xdg-open", nullptr, nullptr, argv, environ) == 0) {
+    std::thread([pid] { waitpid(pid, nullptr, 0); }).detach();
+  }
+}
+#endif // CATVERLAY_LINUX
+
 void openCategoryDirectory(std::string_view category) {
   const auto path = categoryDirectory(category);
-  ShellExecute(NULL, L"open", path.c_str(), NULL, NULL, SW_SHOWDEFAULT);
+  openPath(path);
 }
 } // namespace
 
@@ -41,6 +68,7 @@ static std::filesystem::path userRoot() {
   return Consts::IS_PORTABLE ? getExecutableDir() : getAppDataDir();
 }
 
+#ifdef CATVERLAY_WIN
 static std::filesystem::path
 getKnownFolder(const KNOWNFOLDERID &id,
                const std::filesystem::path &subDir = {}) {
@@ -61,19 +89,13 @@ getKnownFolder(const KNOWNFOLDERID &id,
 std::filesystem::path getAppDataDir() {
   return getKnownFolder(FOLDERID_RoamingAppData, L"CatVerlay");
 }
+
 std::filesystem::path getUserFontsFolder() {
   return getKnownFolder(FOLDERID_LocalAppData, L"Microsoft\\Windows\\Fonts");
 }
 
 std::filesystem::path getSystemFontsFolder() {
   return getKnownFolder(FOLDERID_Fonts);
-}
-
-std::vector<std::filesystem::path> fontsDirectories() {
-  std::vector<std::filesystem::path> dirs{};
-  dirs.push_back(getUserFontsFolder());
-  dirs.push_back(getSystemFontsFolder());
-  return dirs;
 }
 
 std::filesystem::path getExecutableDir() {
@@ -87,6 +109,33 @@ std::filesystem::path getExecutableDir() {
   }();
 
   return dir;
+}
+#endif // CATVERLAY_WIN
+
+#ifdef CATVERLAY_LINUX
+static std::filesystem::path dataHome() {
+  if (const char *xdg = std::getenv("XDG_DATA_HOME"); xdg && *xdg == '/')
+    return xdg;
+  if (const char *home = std::getenv("HOME"); home && *home)
+    return std::filesystem::path{home} / ".local/share";
+  return std::filesystem::current_path();
+}
+std::filesystem::path getAppDataDir() { return dataHome() / "CatVerlay"; }
+std::filesystem::path getUserFontsFolder() { return dataHome() / "fonts"; }
+std::filesystem::path getSystemFontsFolder() { return "/usr/share/fonts"; }
+
+std::filesystem::path getExecutableDir() {
+  std::error_code ec;
+  const auto exe = std::filesystem::read_symlink("/proc/self/exe", ec);
+  return ec ? std::filesystem::current_path() : exe.parent_path();
+}
+#endif // CATVERLAY_LINUX
+
+std::vector<std::filesystem::path> fontsDirectories() {
+  std::vector<std::filesystem::path> dirs{};
+  dirs.push_back(getUserFontsFolder());
+  dirs.push_back(getSystemFontsFolder());
+  return dirs;
 }
 
 std::filesystem::path getAssetsDir() { return getExecutableDir() / ("Assets"); }
@@ -125,18 +174,6 @@ std::filesystem::path getExportedCfgPath(std::string_view name) {
   return exportsDirectory() / name;
 }
 
-static std::filesystem::path windowsFontsDir() {
-  PWSTR raw = nullptr;
-  std::filesystem::path result;
-
-  if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Fonts, 0, nullptr, &raw))) {
-    result = raw;
-  }
-  CoTaskMemFree(raw);
-
-  return result;
-}
-
 std::optional<std::filesystem::path> getFontPath(const std::string &name) {
   const auto &it{Fonts::fontFiles.find(name)};
   if (it == Fonts::fontFiles.end())
@@ -163,14 +200,15 @@ void openLayoutDirectory() { openCategoryDirectory("Layouts"); }
 void openSoundsDirectory() { openCategoryDirectory("Sounds"); }
 void openImagesDirectory() { openCategoryDirectory("Images"); }
 void openExportedCfgDirectory(std::string_view name) {
-  ShellExecute(NULL, L"open", getExportedCfgPath(name).c_str(), NULL, NULL,
-               SW_SHOWDEFAULT);
+  openPath(getExportedCfgPath(name).c_str());
+  // ShellExecute(NULL, L"open", getExportedCfgPath(name).c_str(), NULL, NULL,
+  //              SW_SHOWDEFAULT);
 }
 
+// TODO check in linux what its opens actaully and maybe change to user folder
 void openFontsDirectory() {
   if (std::filesystem::exists(getSystemFontsFolder())) {
-    ShellExecute(NULL, L"open", getSystemFontsFolder().c_str(), NULL, NULL,
-                 SW_SHOWDEFAULT);
+    openPath(getSystemFontsFolder());
   }
 }
 

@@ -16,15 +16,15 @@
 #include <unordered_map>
 #include <vector>
 
-#ifdef CATVERLAY_WIN32
+#ifdef CATVERLAY_WIN
 #include <windows.h>
-#endif // CATVERLAY_WIN32
+#endif // CATVERLAY_WIN
 
 namespace Helper {
 
 // TODO rewrite this to crossplatform popup
 
-#ifdef CATVERLAY_WIN32
+#ifdef CATVERLAY_WIN
 
 std::wstring strToWide(const std::string &str) {
   return std::wstring(str.begin(), str.end());
@@ -63,16 +63,19 @@ std::wstring strToWide(const std::string &str) {
 void errorMesBox(const std::string &str) { std::cerr << "Error: " << str; }
 #endif
 
+#ifdef CATVERLAY_WIN
 void openReleasesPage() {
-#ifdef CATVERLAY_WIN32
+
   ShellExecute(0, 0, L"https://github.com/VXcccc/CatVerlay/releases", 0, 0,
                SW_SHOW);
-#endif // CATVERLAY_WIN32
+}
+#endif // CATVERLAY_WIN
 
 #ifdef CATVERLAY_LINUX
+void openReleasesPage() {
   system("xdg-open https://github.com/VXcccc/CatVerlay/releases");
-#endif
 }
+#endif // CATVERLAY_LINUX
 
 // red color as a default
 void drawTempTextInSettings(TempText &t, const ImVec4 &color,
@@ -344,7 +347,7 @@ std::string VkToName(int vk) {
   return "Unknown";
 }
 
-#ifdef CATVERLAY_WIN32
+#ifdef CATVERLAY_WIN
 bool isWindowsThemeLight() {
   auto buffer{std::vector<char>(4)};
   auto cbData{static_cast<DWORD>(buffer.size() * sizeof(char))};

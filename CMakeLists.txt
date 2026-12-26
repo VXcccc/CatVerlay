@@ -33,15 +33,15 @@ set(CATVERLAY_SOURCES
 								src/main.cpp
 
 								# src/System/Tray.cpp
-								# src/System/Paths.cpp
+								src/System/Paths.cpp
 								src/System/Helpers.cpp
 
-								# src/Configs/Config.cpp
-								# src/Configs/JsonParser.cpp
+								src/Configs/Config.cpp
+								src/Configs/JsonParser.cpp
 
 								# src/Input/Hotkeys.cpp
 								# src/Input/Mouse.cpp
-								# src/Input/Keyboard.cpp
+								src/Input/Keyboard.cpp
 								# src/Input/AnalogKeyboard.cpp
 
 								# src/Media/Sound.cpp
