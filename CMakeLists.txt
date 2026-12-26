@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 
 project(CatVerlay VERSION 0.2.0 LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -33,26 +33,26 @@ set(CATVERLAY_SOURCES
 								src/main.cpp
 
 								# src/System/Tray.cpp
-								src/System/Paths.cpp
+								# src/System/Paths.cpp
 								src/System/Helpers.cpp
 
-								src/Configs/Config.cpp
-								src/Configs/JsonParser.cpp
+								# src/Configs/Config.cpp
+								# src/Configs/JsonParser.cpp
 
-								src/Input/Hotkeys.cpp
-								src/Input/Mouse.cpp
-								src/Input/Keyboard.cpp
-								src/Input/AnalogKeyboard.cpp
+								# src/Input/Hotkeys.cpp
+								# src/Input/Mouse.cpp
+								# src/Input/Keyboard.cpp
+								# src/Input/AnalogKeyboard.cpp
 
-								src/Media/Sound.cpp
-								src/Media/Fonts.cpp
+								# src/Media/Sound.cpp
+								# src/Media/Fonts.cpp
 								# src/Media/Images.cpp
 
 								# src/UI/SettingsWindow.cpp
-								src/UI/MainWindow.cpp
-								src/UI/Layouts.cpp
+								# src/UI/Layouts.cpp
 
 								src/Render/SoftRaster.cpp
+								src/Render/MainWindow.cpp
 )
 
 
@@ -106,8 +106,7 @@ elseif(UNIX)
 		add_wl_protocol(${CMAKE_SOURCE_DIR}/src/Render/Platform/WaylandProtocols/wlr-layer-shell-unstable-v1.xml wlr-layer-shell-unstable-v1)
 
 		list(APPEND CATVERLAY_SOURCES src/Render/Platform/Wayland.cpp ${WL_GENERATED})
-	endif()
-	if(OVERLAY_X11 AND XCB_FOUND)
+	elseif(OVERLAY_X11 AND XCB_FOUND)
 		list(APPEND CATVERLAY_SOURCES src/Render/Platform/X11.cpp)
 	endif()
 	if(NOT (WAYLAND_CLIENT_FOUND OR XCB_FOUND))
@@ -143,6 +142,7 @@ elseif(UNIX)
 	if(OVERLAY_WAYLAND AND WAYLAND_CLIENT_FOUND)
 		target_compile_definitions(${PROJECT_NAME} PRIVATE HAVE_WAYLAND)
 		target_link_libraries(${PROJECT_NAME} PRIVATE PkgConfig::WAYLAND_CLIENT)
+		target_include_directories(${PROJECT_NAME} PRIVATE ${WL_GEN_DIR})
 	elseif(OVERLAY_X11 AND XCB_FOUND)
 		target_compile_definitions(${PROJECT_NAME} PRIVATE HAVE_X11)
 		target_link_libraries(${PROJECT_NAME} PRIVATE PkgConfig::XCB)

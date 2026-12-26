@@ -16,17 +16,17 @@
 #include "AppState.h"
 #include "Config.h"
 #include "Constants.h"
-#include "Fonts.h"
+// #include "Fonts.h"
 #include "Helpers.h"
 // #include "Images.h"
-#include "Keyboard.h"
-#include "Layouts.h"
+// #include "Keyboard.h"
+// #include "Layouts.h"
 #include "MainWindow.h"
-#include "Mouse.h"
-#include "Paths.h"
+// #include "Mouse.h"
+// #include "Paths.h"
 // #include "SettingsWindow.h"
 #include "SoftRaster.h"
-#include "Sound.h"
+// #include "Sound.h"
 // #include "Tray.h"
 #include "imgui.h"
 #include <algorithm>
@@ -70,53 +70,53 @@ public:
 };
 
 void initTasks(AppState &app) {
-  Config::LoadActiveConfig(app.config);
-  app.previousObsMode = app.config.misc.obsMode;
-
-  if (!std::filesystem::exists(Paths::getAssetsDir())) {
-    Helper::errorMesBox("Missing assets folder");
-    Paths::createAssetsDirectory();
-  }
-
-  if (!Helper::installDefaults()) {
-    Helper::errorMesBox("Failed to install default Assets");
-  }
-
-  Config::refreshConfigs();
-
-  Layouts::refreshLayouts();
-
-  if (!(Layouts::loadLayout(app.config.selectedLayout, app))) {
-    Helper::errorMesBox(std::string("Missing layout: ") +
-                        app.config.selectedLayout);
-  }
-
-  Sound::refreshSounds();
-
-  if (!(Sound::initAudio())) {
-    Helper::fatalError("Failed to init audio backends\nTry: vcpkg install "
-                       "libvorbis --triplet x64-mingw-dynamic");
-  }
-
-  if (!(Sound::loadSoundPack(app.config.soundPack.name, app.soundPack))) {
-    Helper::errorMesBox(std::string("Missing sound pack: ") +
-                        app.config.soundPack.name);
-  }
-
-  // if (!(Images::Load(app.config.imagePack.name, app.imagePack))) {
-  //   Helper::errorMesBox(std::string("Missing image pack: ") +
-  //                       app.config.imagePack.name);
+  // Config::LoadActiveConfig(app.config);
+  // app.previousObsMode = app.config.misc.obsMode;
+  //
+  // // if (!std::filesystem::exists(Paths::getAssetsDir())) {
+  // //   Helper::errorMesBox("Missing assets folder");
+  // //   Paths::createAssetsDirectory();
+  // // }
+  //
+  // if (!Helper::installDefaults()) {
+  //   Helper::errorMesBox("Failed to install default Assets");
   // }
-  // app.config.imagePack = app.imagePack;
-  // Images::refreshImagePacks();
+  //
+  // Config::refreshConfigs();
+  //
+  // Layouts::refreshLayouts();
+  //
+  // if (!(Layouts::loadLayout(app.config.selectedLayout, app))) {
+  //   Helper::errorMesBox(std::string("Missing layout: ") +
+  //                       app.config.selectedLayout);
+  // }
+  //
+  // Sound::refreshSounds();
+  //
+  // if (!(Sound::initAudio())) {
+  //   Helper::fatalError("Failed to init audio backends\nTry: vcpkg install "
+  //                      "libvorbis --triplet x64-mingw-dynamic");
+  // }
+  //
+  // if (!(Sound::loadSoundPack(app.config.soundPack.name, app.soundPack))) {
+  //   Helper::errorMesBox(std::string("Missing sound pack: ") +
+  //                       app.config.soundPack.name);
+  // }
+  //
+  // // if (!(Images::Load(app.config.imagePack.name, app.imagePack))) {
+  // //   Helper::errorMesBox(std::string("Missing image pack: ") +
+  // //                       app.config.imagePack.name);
+  // // }
+  // // app.config.imagePack = app.imagePack;
+  // // Images::refreshImagePacks();
 }
 
 volatile std::sig_atomic_t g_terminateRequested = 0;
 void onTerminateSignal(int) { g_terminateRequested = 1; }
 // Main code
 int main(int, char **) {
-  std::signal(SIGINT, onTerminateSignal);
-  std::signal(SIGTERM, onTerminateSignal);
+  // std::signal(SIGINT, onTerminateSignal);
+  // std::signal(SIGTERM, onTerminateSignal);
 
   if (!MainWindow::isInstanceLocked()) {
     Helper::fatalError("CatVerlay already running");
@@ -128,10 +128,11 @@ int main(int, char **) {
   // Analog::init();
 
   initTasks(app);
+  app.config = Config::Settings{}; // debug only default init
 
   // Make process DPI aware and obtain main monitor scale
   // ImGui_ImplWin32_EnableDpiAwareness();
-  g_main_scale;
+  // g_main_scale = ;
 
   // Create application window
   // TODO
@@ -147,45 +148,43 @@ int main(int, char **) {
   io.IniFilename = nullptr;
   io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
   SoftRaster::init(io);
+  io.Fonts->AddFontDefaultVector();
 
-  // Setup Dear ImGui style
+  ImGuiStyle &style = ImGui::GetStyle();
   ImGui::StyleColorsDark();
-  // ImGui::StyleColorsLight();
 
   // Setup scaling
-  ImGuiStyle &style = ImGui::GetStyle();
   // style.ScaleAllSizes(
-  //     g_main_scale); // Bake a fixed style scale. (until we have a solution for
-  //                    // dynamic style scaling, changing this requires resetting
+  //     g_main_scale); // Bake a fixed style scale. (until we have a solution
+  //     for
+  //                    // dynamic style scaling, changing this requires
+  //                    resetting
   //                    // Style + calling this again)
   // style.FontScaleDpi =
   //     g_main_scale; // Set initial font scale. (in docking branch: using
-  //                   // io.ConfigDpiScaleFonts=true automatically overrides this
+  //                   // io.ConfigDpiScaleFonts=true automatically overrides
+  //                   this
   //                   // for every window depending on the current monitor)
 
-  if (!Fonts::refreshFonts()) {
-    Helper::errorMesBox("Failed to get system fonts folder");
-  };
+  // if (!Fonts::refreshFonts()) {
+  //   Helper::errorMesBox("Failed to get system fonts folder");
+  // };
 
-  if (!(Fonts::loadFont(app.config.font, Fonts::overlayFont))) {
-    if (!(Fonts::loadFont(Fonts::Font{}, Fonts::overlayFont))) {
-      Helper::errorMesBox(
-          "Failed to load any fonts, check your fonts directory");
-    }
-  }
+  // if (!(Fonts::loadFont(app.config.font, Fonts::overlayFont))) {
+  //   if (!(Fonts::loadFont(Fonts::Font{}, Fonts::overlayFont))) {
+  //     Helper::errorMesBox(
+  //         "Failed to load any fonts, check your fonts directory");
+  //   }
+  // }
 
   // SettingsWindow::Create(wc.hInstance, g_pd3dDevice, g_pd3dDeviceContext,
   // app);
-
-  if (!g_fpsTimer) {
-    Helper::fatalError("Failed to create FPS timer");
-  }
 
   // creating tray icon
   // TODO
   // Tray::g_nid = Tray::init(s_hwnd, wc.hInstance);
 
-  MainWindow::setObsMode(app.config.misc.obsMode, app);
+  // MainWindow::setObsMode(app.config.misc.obsMode, app);
 
   // Main loop variables
   bool done = false;
@@ -194,17 +193,19 @@ int main(int, char **) {
   bool firstFrame = true;
   int prevScrollState{};
   Config::Overlay prevOverlay{};
-  Fonts::Font lastAppliedFont{};
+  // Fonts::Font lastAppliedFont{};
 
   Timer hideTimer{};
 
   // deltaTime
   // TODO
 
+  MainWindow::init();
+
   while (!done) {
     const auto frameStart{std::chrono::steady_clock::now()};
 
-    Fonts::updateFont(lastAppliedFont, Fonts::overlayFont, app.config.font);
+    // Fonts::updateFont(lastAppliedFont, Fonts::overlayFont, app.config.font);
 
     MainWindow::handleObsMode(app);
 
@@ -224,7 +225,8 @@ int main(int, char **) {
     // TODO get delta time
     // float deltaTime{getDeltaTime(freq, lastDeltaTime)};
 
-    bool overlayPropertiesChanged{MainWindow::overlayChanged(prevOverlay, app)};
+    // bool overlayPropertiesChanged{MainWindow::overlayChanged(prevOverlay,
+    // app)};
 
     // Handle window resize (we don't resize directly in the WM_SIZE handler)
     // TODO make platform specific
@@ -238,42 +240,45 @@ int main(int, char **) {
 
     // almost everything commented below has deltaTime so uncoment when
     // implemented
-    app.keyboard.pollFullKeyboard();
+    // app.keyboard.pollFullKeyboard();
 
     // mouse poll
-    app.mouse.consumePendingDelta();
+    // app.mouse.consumePendingDelta();
 
     const auto &ovScale{app.config.overlay.scale};
 
-    if (app.config.theme.mouse.enabled) {
-      const Mouse::Type &curType{app.config.theme.mouse.style.type};
-
-      if (app.config.theme.mouse.highlightM1)
-        app.mouse.setM1Highlighted(app.keyboard.down[VK_LBUTTON]);
-      else
-        app.mouse.setM1Highlighted(false);
-
-      if (Mouse::isTypeCircle(curType)) {
-        // app.mouse.updateMouseState(deltaTime, app.layout.mouse.radius,
-        //                            app.config.theme.mouse, ovScale);
-      } else if (Mouse::isTypeRect(curType)) {
-        // app.mouse.updateMouseState(deltaTime, (app.layout.mouse.width / 2),
-        //                            (app.layout.mouse.height / 2),
-        //                            app.config.theme.mouse, ovScale);
-      }
-    }
+    // if (app.config.theme.mouse.enabled) {
+    //   const Mouse::Type &curType{app.config.theme.mouse.style.type};
+    //
+    //   if (app.config.theme.mouse.highlightM1)
+    //     app.mouse.setM1Highlighted(app.keyboard.down[VK_LBUTTON]);
+    //   else
+    //     app.mouse.setM1Highlighted(false);
+    //
+    //   if (Mouse::isTypeCircle(curType)) {
+    //     // app.mouse.updateMouseState(deltaTime, app.layout.mouse.radius,
+    //     //                            app.config.theme.mouse, ovScale);
+    //   } else if (Mouse::isTypeRect(curType)) {
+    //     // app.mouse.updateMouseState(deltaTime, (app.layout.mouse.width /
+    //     2),
+    //     //                            (app.layout.mouse.height / 2),
+    //     //                            app.config.theme.mouse, ovScale);
+    //   }
+    // }
 
     // app.mouse.updateScroll(deltaTime);
 
-    if (app.config.theme.mouse.trail.enable)
-      // app.mouse.updateTrail(deltaTime, app.config.theme.mouse, ovScale);
+    // if (app.config.theme.mouse.trail.enable)
+    // app.mouse.updateTrail(deltaTime, app.config.theme.mouse, ovScale);
 
-      bool anyKeyChanged{app.keyboard.anyChanged()};
-
-    Keyboard::updateActive(app.layout, app.keyboard, app.mouse, app.config);
+    //   bool anyKeyChanged{app.keyboard.anyChanged()};
+    //
+    // Keyboard::updateActive(app.layout, app.keyboard, app.mouse,
+    // app.config);
 
     // bool scaleAnimating{Keyboard::updateScale(app.layout, app.keyboard,
-    //                                           deltaTime, app.config.theme)};
+    //                                           deltaTime,
+    //                                           app.config.theme)};
 
     // bool keyColorsAnimating{Keyboard::updateKeyColors(
     //     app.layout, app.keyboard, deltaTime, app.config.theme,
@@ -283,15 +288,16 @@ int main(int, char **) {
     //     deltaTime, app.config.theme.mouse, app.hideOverlay,
     //     app.config.overlay.hideAnimSpeed)};
 
-    // bool imagePackOpacityAnimating{app.imagePack.opacity.updateImageOpacity(
+    // bool
+    // imagePackOpacityAnimating{app.imagePack.opacity.updateImageOpacity(
     //     app.config.theme, deltaTime, app.hideOverlay,
     //     app.config.overlay.hideAnimSpeed)};
 
-    bool analogAnimating{};
-    if (app.config.theme.analog.enabled) {
-      analogAnimating = Keyboard::updateAnalogAnimations(
-          app.layout, app.keyboard, app.config.theme, ovScale);
-    }
+    // bool analogAnimating{};
+    // if (app.config.theme.analog.enabled) {
+    //   analogAnimating = Keyboard::updateAnalogAnimations(
+    //       app.layout, app.keyboard, app.config.theme, ovScale);
+    // }
 
     // bool animationActive{scaleAnimating || keyColorsAnimating ||
     //                      mouseColorsAnimating || analogAnimating ||
@@ -300,48 +306,49 @@ int main(int, char **) {
     // only for debug purpose animationactive is always true
     bool animationActive{true};
 
-    Binds::handleBinds(app);
+    // Binds::handleBinds(app);
 
-    if (app.config.soundPack.enable) {
-      Keyboard::hadnleKeySounds(app.keyboard,
-                                app.config.soundPack.layoutKeysOnlySound,
-                                app.layout, app.soundPack);
-    }
+    // if (app.config.soundPack.enable) {
+    //   Keyboard::hadnleKeySounds(app.keyboard,
+    //                             app.config.soundPack.layoutKeysOnlySound,
+    //                             app.layout, app.soundPack);
+    // }
 
-    int currentScrollState{app.mouse.getScrollDownTimes() +
-                           app.mouse.getScrollUpTimes()};
-    bool scrollActive{prevScrollState != currentScrollState};
-    prevScrollState = currentScrollState;
+    // int currentScrollState{app.mouse.getScrollDownTimes() +
+    //                        app.mouse.getScrollUpTimes()};
+    // bool scrollActive{prevScrollState != currentScrollState};
+    // prevScrollState = currentScrollState;
 
-    const bool mouseIndicatorActive{
-        std::abs(app.mouse.getOffsetX()) > app.mouse.getSensivity() ||
-        std::abs(app.mouse.getOffsetY()) > app.mouse.getSensivity() ||
-        scrollActive};
+    // const bool mouseIndicatorActive{
+    //     std::abs(app.mouse.getOffsetX()) > app.mouse.getSensivity() ||
+    //     std::abs(app.mouse.getOffsetY()) > app.mouse.getSensivity() ||
+    //     scrollActive};
 
-    const bool needsRender{/*anyKeyChanged ||*/ firstFrame ||
-                           mouseIndicatorActive || animationActive ||
-                           overlayPropertiesChanged
+    const bool needsRender{/*anyKeyChanged ||*/ firstFrame
+                           // mouseIndicatorActive || animationActive ||
+                           // overlayPropertiesChanged
                            /*(g_ResizeWidth != 0 && g_ResizeHeight != 0) ||*/
                            /*SettingsWindow::IsVisible()*/};
 
-    const bool anyKeyHeld{
-        app.keyboard.anyKeyHeld(app.layout) ||
-        (app.config.theme.mouse
-             .imagesDisplay /*&& Images::isMouseKeysHeld(app)*/)};
-    const bool hasActivity{
-        anyKeyHeld || (app.config.theme.mouse.enabled && mouseIndicatorActive)};
+    // const bool anyKeyHeld{
+    //     app.keyboard.anyKeyHeld(app.layout) ||
+    //     (app.config.theme.mouse
+    //          .imagesDisplay /*&& Images::isMouseKeysHeld(app)*/)};
+    // const bool hasActivity{
+    //     anyKeyHeld || (app.config.theme.mouse.enabled &&
+    //     mouseIndicatorActive)};
 
     // handling autoHide
-    if (app.config.overlay.autoHide) {
-      if (hasActivity) {
-        hideTimer.reset();
-        app.hideOverlay = false;
-      } else if (hideTimer.elapsed() > app.config.overlay.hideAtTime) {
-        app.hideOverlay = true;
-      }
-    } else {
-      app.hideOverlay = false;
-    }
+    // if (app.config.overlay.autoHide) {
+    //   if (hasActivity) {
+    //     hideTimer.reset();
+    //     app.hideOverlay = false;
+    //   } else if (hideTimer.elapsed() > app.config.overlay.hideAtTime) {
+    //     app.hideOverlay = true;
+    //   }
+    // } else {
+    //   app.hideOverlay = false;
+    // }
 
     if (!needsRender) {
       // SettingsWindow::RenderFrame(app);
@@ -354,20 +361,20 @@ int main(int, char **) {
 
     // Start the Dear ImGui frame
 
-    ImGui::NewFrame();
+    // ImGui::NewFrame();
 
-    Keyboard::renderKeyboard(app);
+    // Keyboard::renderKeyboard(app);
 
-    ImVec2 mouseCenter(app.layout.mouse.centerX * ovScale,
-                       app.layout.mouse.centerY * ovScale);
+    // ImVec2 mouseCenter(app.layout.mouse.centerX * ovScale,
+    //                    app.layout.mouse.centerY * ovScale);
     // if (app.config.theme.mouse.imagesDisplay) {
     //   Images::drawMouseImages(ImGui::GetBackgroundDrawList(), mouseCenter,
     //   app);
     // }
-    if (app.config.theme.mouse.enabled) {
-      Mouse::renderMouseIndicator(mouseCenter,
-                                  app.config.theme.mouse.style.type, app);
-    }
+    // if (app.config.theme.mouse.enabled) {
+    //   Mouse::renderMouseIndicator(mouseCenter,
+    //                               app.config.theme.mouse.style.type, app);
+    // }
 
     // debug
 #ifdef DEBUG_CATVERLAY
@@ -382,11 +389,11 @@ int main(int, char **) {
     const auto frameEnd{std::chrono::steady_clock::now()};
 
     // Rendering
-    ImGui::Render();
-    const ImVec4 clearColor{MainWindow::getClearColor(app)};
-    const float clear_color_with_alpha[4] = {
-        clearColor.x * clearColor.w, clearColor.y * clearColor.w,
-        clearColor.z * clearColor.w, clearColor.w};
+    // ImGui::Render();
+    // const ImVec4 clearColor{MainWindow::getClearColor(app)};
+    // const float clear_color_with_alpha[4] = {
+    //     clearColor.x * clearColor.w, clearColor.y * clearColor.w,
+    //     clearColor.z * clearColor.w, clearColor.w};
 
     // Present
     // HRESULT hr = g_pSwapChain->Present(1, 0); // Present with vsync
@@ -400,7 +407,7 @@ int main(int, char **) {
 
   // Cleanup
   // SettingsWindow::Shutdown();
-  Sound::ShutdownAudio();
+  // Sound::ShutdownAudio();
   ImGui::DestroyContext();
 
   // TODO make platform specific MainWindow::cleanup()
@@ -410,7 +417,7 @@ int main(int, char **) {
   // Tray::remove();
 
   // applying config before quit
-  Config::Apply(app.config);
+  // Config::Apply(app.config);
 
   // if (g_fpsTimer) {
   //   CloseHandle(g_fpsTimer);

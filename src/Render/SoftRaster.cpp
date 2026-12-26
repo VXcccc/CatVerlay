@@ -1,4 +1,4 @@
-#include "soft_raster.h"
+#include "SoftRaster.h"
 
 #include <algorithm>
 #include <cmath>

@@ -60,10 +60,10 @@
       "displayName": "Linux Debug",
       "inherits": "base-linux",
       "cacheVariables": { 
-
         "CMAKE_C_COMPILER": "clang",
         "CMAKE_CXX_COMPILER": "clang++",
-				"CMAKE_BUILD_TYPE": "Debug" 
+				"CMAKE_BUILD_TYPE": "Debug",
+				"CATVERLAY_PORTABLE": "ON"
 			}
     },
     {

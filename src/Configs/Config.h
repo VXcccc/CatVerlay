@@ -1,14 +1,6 @@
 #pragma once
 
-// #include "AnalogKeyboard.h"
 #include "Constants.h"
-#include "Fonts.h"
-#include "Helpers.h"
-#include "Hotkeys.h"
-// #include "Images.h"
-#include "Layouts.h"
-#include "Mouse.h"
-#include "Sound.h"
 #include <array>
 #include <string>
 #include <string_view>
@@ -16,8 +8,8 @@
 
 namespace Helper {
 enum class FileCreateResult;
-
-}
+struct TempText;
+} // namespace Helper
 
 namespace Config {
 
@@ -36,7 +28,7 @@ struct Trail {
   float maxLength{150.0f};
 
   ColorRGBA color{255, 255, 255, 255};
-  ::Mouse::TrailStyle style{};
+  // ::Mouse::TrailStyle style{};
 
   float minWidth{1.0f};
   float maxWidth{3.0f};
@@ -46,7 +38,7 @@ struct Trail {
 struct MouseTheme {
   bool enabled{true};
 
-  ::Mouse::MouseStyle style{};
+  // ::Mouse::MouseStyle style{};
   ColorRGBA outer{255, 255, 255, 255};
   ColorRGBA inner{255, 255, 255, 255};
 
@@ -116,7 +108,7 @@ struct Theme {
 };
 
 struct SoundPackSelection {
-  std::string name{Sound::defaultSoundPack};
+  // std::string name{Sound::defaultSoundPack};
   bool enable{false};
   bool layoutKeysOnlySound{false};
   float volume{1.0f};
@@ -147,11 +139,11 @@ struct Misc {
 struct Settings {
   int version{Consts::CONFIG_VERSION};
   Theme theme{};
-  std::string selectedLayout{Layouts::defaultLayoutName};
+  // std::string selectedLayout{Layouts::defaultLayoutName};
   SoundPackSelection soundPack{};
-  Binds::BindsVector binds{Helper::arrToVec(Binds::defaultBinds)};
+  // Binds::BindsVector binds{Helper::arrToVec(Binds::defaultBinds)};
   Overlay overlay{};
-  Fonts::Font font{};
+  // Fonts::Font font{};
   Misc misc{};
   std::string configName{};
   // Images::Pack imagePack{};

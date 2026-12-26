@@ -1,7 +1,7 @@
 #include "Helpers.h"
-#include "Config.h"
+// #include "Config.h"
 #include "Constants.h"
-#include "Paths.h"
+// #include "Paths.h"
 #include "Resource/ResourceConstants.h"
 #include "imgui.h"
 #include <algorithm>
@@ -11,7 +11,6 @@
 #include <filesystem>
 #include <functional>
 #include <iostream>
-#include <libloaderapi.h>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -241,27 +240,27 @@ bool installDefault(const std::filesystem::path &source,
   return !ec;
 }
 
-bool installDefaults() {
-  if (Consts::IS_PORTABLE)
-    return true;
-
-  std::filesystem::create_directories(Paths::getAppDataDir());
-
-  bool everythingInstalled{false};
-
-  if (installDefault(Paths::getAssetsDir() / "Configs",
-                     Paths::configDirectory()) &&
-      installDefault(Paths::getAssetsDir() / "Layouts",
-                     Paths::layoutDirectory()) &&
-      installDefault(Paths::getAssetsDir() / "Sounds",
-                     Paths::soundsDirectory()) &&
-      installDefault(Paths::getAssetsDir() / "Images",
-                     Paths::imagesDirectory())) {
-    everythingInstalled = true;
-  }
-
-  return everythingInstalled;
-}
+// bool installDefaults() {
+//   if (Consts::IS_PORTABLE)
+//     return true;
+//
+//   std::filesystem::create_directories(Paths::getAppDataDir());
+//
+//   bool everythingInstalled{false};
+//
+//   if (installDefault(Paths::getAssetsDir() / "Configs",
+//                      Paths::configDirectory()) &&
+//       installDefault(Paths::getAssetsDir() / "Layouts",
+//                      Paths::layoutDirectory()) &&
+//       installDefault(Paths::getAssetsDir() / "Sounds",
+//                      Paths::soundsDirectory()) &&
+//       installDefault(Paths::getAssetsDir() / "Images",
+//                      Paths::imagesDirectory())) {
+//     everythingInstalled = true;
+//   }
+//
+//   return everythingInstalled;
+// }
 
 bool ColorEdit(const std::string &label, Config::ColorRGBA &outCol,
                ImGuiColorEditFlags flags) {
@@ -345,8 +344,8 @@ std::string VkToName(int vk) {
   return "Unknown";
 }
 
-bool isWindowsThemeLight() {
 #ifdef CATVERLAY_WIN32
+bool isWindowsThemeLight() {
   auto buffer{std::vector<char>(4)};
   auto cbData{static_cast<DWORD>(buffer.size() * sizeof(char))};
   auto res = RegGetValueW(
@@ -368,8 +367,8 @@ void applyDarkMode(HWND hwnd) {
 
   DwmSetWindowAttribute(hwnd, DWMWINDOWATTRIBUTE::DWMWA_USE_IMMERSIVE_DARK_MODE,
                         &useDarkMode, sizeof(useDarkMode));
-#endif
 }
+#endif
 
 std::string VkToShiftLabel(int vk) {
   static const std::unordered_map<int, std::string> map{

@@ -1,5 +1,6 @@
 #pragma once
 #include "imgui.h"
+#include <cstdint>
 
 namespace Config {
 struct Overlay;
@@ -33,6 +34,21 @@ float getG_MainScale();
 bool isInstanceLocked();
 
 void close();
+
+// Render
+struct Frame {
+  uint8_t *data;
+  int w, h, stride;
+  int logicalW, logicalH;
+  float scale;
+};
+
+bool init();
+// false = close
+bool pumpEvents(int timeoutMs);
+bool beginFrame(Frame &);
+void endFrame(const Frame &);
+void shutdown();
 
 // Not platform specific functions
 ImVec4 getClearColor(const AppState &app);

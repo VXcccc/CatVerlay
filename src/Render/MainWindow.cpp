@@ -1,5 +1,7 @@
 #include "MainWindow.h"
 #include "AppState.h"
+#include "Config.h"
+#include "Helpers.h"
 
 #ifdef CATVERLAY_WIN
 #include <windows.h>
@@ -39,7 +41,7 @@ bool isInstanceLock() {
 #endif
 
 #ifdef CATVERLAY_LINUX
-bool isInstanceLock() {
+bool isInstanceLocked() {
   const char *runtime{std::getenv("XDG_RUNTIME_DIR")};
   std::string path{runtime && *runtime ? std::string{runtime}
                                        : std::string{"/tmp"}};
@@ -54,6 +56,12 @@ bool isInstanceLock() {
   return flock(fd, LOCK_EX | LOCK_NB) == 0;
 }
 #endif
+
+// TODO implement
+void setObsMode(bool enabled, const AppState &app) {}
+void applyOverlayPosition(const AppState &app) {}
+void applyOverlaySize(const AppState &app) {}
+
 
 void handleObsMode(AppState &app) {
   if (app.config.misc.obsMode != app.previousObsMode) {
