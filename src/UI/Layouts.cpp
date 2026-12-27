@@ -23,10 +23,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <synchapi.h>
 #include <vector>
-#include <winscard.h>
-#include <winuser.h>
 using json = nlohmann::json;
 
 #include <iostream>
@@ -578,7 +575,6 @@ static float snapValue(float v, float gridSize) {
   return (std::round(v / gridSize) * gridSize);
 }
 
-static bool isKeyDown(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
 
 void recordKeyCode(LayoutEditState &state, Key &key,
                    const Keyboard::State &kb) {

@@ -4,7 +4,7 @@
 #include <cmath>
 #include <string>
 
-// namespace Analog {
+namespace Analog {
 // std::string getAnalogResult(WootingAnalogResult res);
 //
 // bool init();
@@ -16,13 +16,14 @@
 //
 // enum class AnimType { Up, Down, MaxTypes };
 //
-// struct State {
-//   ImVec4 color{};
-//   float value{};
 //
-//   float getCutY(float startY, float targetY) const {
-//     return std::lerp(startY, targetY, value);
-//   }
-// };
+struct State {
+  ImVec4 color{};
+  float value{};
 
-// } // namespace Analog
+  float getCutY(float startY, float targetY) const {
+    return std::lerp(startY, targetY, value);
+  }
+};
+
+} // namespace Analog

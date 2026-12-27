@@ -19,7 +19,7 @@
 // #include "Fonts.h"
 #include "Helpers.h"
 // #include "Images.h"
-// #include "Keyboard.h"
+#include "Keyboard.h"
 // #include "Layouts.h"
 #include "Keyboard.h"
 #include "MainWindow.h"

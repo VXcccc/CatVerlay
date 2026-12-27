@@ -45,11 +45,11 @@ set(CATVERLAY_SOURCES
 								# src/Input/AnalogKeyboard.cpp
 
 								# src/Media/Sound.cpp
-								# src/Media/Fonts.cpp
+								src/Media/Fonts.cpp
 								# src/Media/Images.cpp
 
 								# src/UI/SettingsWindow.cpp
-								# src/UI/Layouts.cpp
+								src/UI/Layouts.cpp
 
 								src/Render/SoftRaster.cpp
 								src/Render/MainWindow.cpp
@@ -70,9 +70,10 @@ set(IMGUI_SOURCES
 if(WIN32)
 	list(APPEND CATVERLAY_SOURCES
 		Resource/app.rc
-		src/Platforms/Win32Overlay.cpp
-			)
+		src/Input/Platform/Windows.cpp
+		)
 elseif(UNIX)
+	list(APPEND CATVERLAY_SOURCES src/Input/Platform/Linux.cpp)
 	find_package(PkgConfig REQUIRED)
 	pkg_check_modules(WAYLAND_CLIENT IMPORTED_TARGET wayland-client)
 	pkg_check_modules(XCB IMPORTED_TARGET xcb xcb-shape xcb-render)

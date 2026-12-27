@@ -6,23 +6,22 @@
 #include "Helpers.h"
 #include "Layouts.h"
 #include "Mouse.h"
+#include "Platform/InputPlatform.h"
 #include "Sound.h"
 #include "imgui.h"
 #include <cmath>
 #include <cstdio>
 #include <string>
 #include <utility>
-#include <windows.h>
 
 namespace Keyboard {
 
 // raw value
-bool isKeyDown(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
 
 void Keyboard::State::pollFullKeyboard() {
   prevDown = down;
   for (int vk{0}; vk < 256; ++vk) {
-    down[vk] = (GetAsyncKeyState(vk) & 0x8000) != 0;
+    down[vk] = isKeyDown(vk);
   }
 }
 

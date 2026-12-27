@@ -90,7 +90,7 @@ bool loadFont(const Font &font, ImFont *&activeFont) {
   }
 
   if (!loadIconFont(font.sizePixels)) {
-    Helper::errorMesBox(L"Failed to Load icon font");
+    Helper::errorMesBox("Failed to Load icon font");
     return false;
   }
 
