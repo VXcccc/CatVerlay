@@ -1,3 +1,4 @@
+#include "AppState.h"
 #include "InputPlatform.h"
 #include "Keyboard.h"
 #include <algorithm>
@@ -10,6 +11,7 @@
 #include <iterator>
 #include <linux/input-event-codes.h>
 #include <linux/input.h>
+#include <memory>
 #include <print>
 #include <stdlib.h>
 #include <string>
@@ -207,10 +209,12 @@ public:
       std::print(stderr, "Cant get id from IoctlStr::get_id function");
       return {};
     }
-    return std::to_string(id.vendor) + std::to_string(id.product);
+    char buf[16];
+    std::snprintf(buf, sizeof buf, "%04x:%04x", id.vendor, id.product);
+    return buf;
   }
 
-  std::string id() const { return get_id(EVIOCGID); }
+  std::string id() const { return get_id(EVIOCGID) + " " + name(); }
   std::string name() const { return get(EVIOCGNAME(Len)); }
   std::string phys() const { return get(EVIOCGPHYS(Len)); }
   std::string uniq() const { return get(EVIOCGUNIQ(Len)); }
@@ -271,25 +275,18 @@ Input::Kind getEventKind(const EventCaps &c) {
 struct RawDevice {
   Input::DeviceInfo info;
   int fd{-1};
-  std::bitset<KEY_MAX + 1> evDown;
-  Keyboard::KeyBitSet down{};
-  Keyboard::KeyBitSet pressedEdge{};
-  Keyboard::KeyBitSet releasedEdge{};
   bool dropping = false;
-  ~RawDevice() { ::close(fd); }
+  RawDevice() = default;
+  RawDevice(const RawDevice &) = delete;
+  RawDevice &operator=(const RawDevice &) = delete;
+  ~RawDevice() { close(); };
 
-  bool isDown(int vk) const { return down[vk]; }
-  bool pressed(int vk) const { return pressedEdge[vk]; }
-  bool released(int vk) const { return releasedEdge[vk]; }
-
-  void beginFrame() {
-    pressedEdge.reset();
-    releasedEdge.reset();
-  }
-
-  void commit();
-  // forcing close
-  void close() { ::close(fd); }
+  void close() {
+    if (fd >= 0) {
+      ::close(fd);
+      fd = -1;
+    }
+  };
   bool open(const std::filesystem::path &path);
 };
 
@@ -309,7 +306,25 @@ bool RawDevice::open(const std::filesystem::path &path) {
   info.kind = getEventKind(caps);
   return true;
 }
-void RawDevice::commit() {
+
+struct RawKeyboard : public RawDevice {
+  std::bitset<KEY_MAX + 1> evDown;
+  Keyboard::KeyBitSet down{};
+  Keyboard::KeyBitSet pressedEdge{};
+  Keyboard::KeyBitSet releasedEdge{};
+
+  bool isDown(int vk) const { return down[vk]; }
+  bool pressed(int vk) const { return pressedEdge[vk]; }
+  bool released(int vk) const { return releasedEdge[vk]; }
+
+  void beginFrame() {
+    pressedEdge.reset();
+    releasedEdge.reset();
+  }
+  void commit();
+};
+
+void RawKeyboard::commit() {
   const auto old = down;
   down.reset();
   for (const auto &e : evk_table)
@@ -327,9 +342,11 @@ void RawDevice::commit() {
   }
 }
 
-enum class ResyncResult { Ok, Cleared, DeviceLost };
+enum class ResyncResult { Ok, Cleared, DeviceLost, MaxResults };
+std::array<std::string, static_cast<size_t>(ResyncResult::MaxResults)>
+    ResyncResult_str{"Ok", "Cleared", "DeviceLost"};
 
-ResyncResult resyncViaEVIOCGKEY(RawDevice *dev) {
+ResyncResult resyncViaEVIOCGKEY(RawKeyboard *dev) {
   unsigned char keys[KEY_MAX / 8 + 1]{};
 
   int rc;
@@ -351,7 +368,7 @@ ResyncResult resyncViaEVIOCGKEY(RawDevice *dev) {
   return err == ENODEV ? ResyncResult::DeviceLost : ResyncResult::Cleared;
 }
 
-bool drainEvents(RawDevice *dev) {
+bool drainEvents(RawKeyboard *dev) {
   input_event ev;
   while (true) {
     const ssize_t n = ::read(dev->fd, &ev, sizeof ev);
@@ -396,10 +413,9 @@ bool drainEvents(RawDevice *dev) {
   }
 }
 
-static KeyboardState s_state{};
 struct ActiveDevices {
-  RawDevice keyboard;
-  RawDevice mouse;
+  std::unique_ptr<RawKeyboard> keyboard;
+  RawDevice mouse; // TODO get evenets for mouse
 };
 
 static ActiveDevices s_active{};
@@ -417,7 +433,8 @@ std::vector<Input::DeviceInfo> listDevices() {
     return devices;
   }
 
-  for (const fs::directory_entry &entry : fs::directory_iterator(devs_path)) {
+  for (const fs::directory_entry &entry :
+       fs::directory_iterator(devs_path, ec)) {
     const fs::path path{entry.path()};
     const std::string fname{path.filename().string()};
 
@@ -438,66 +455,67 @@ std::vector<Input::DeviceInfo> listDevices() {
 
 // maybe rework select functions to generic one, but im too lazy
 bool selectMouse(const std::string &mouse_id) {
-  const auto &avaliable_devs{listDevices()};
-  for (const DeviceInfo &dev : avaliable_devs) {
-    if (mouse_id == dev.id) {
-      RawDevice raw_dev;
-      raw_dev.open(dev.path);
-      s_active.mouse.close();
-      s_active.mouse = raw_dev;
-      return true;
-    }
-  }
+  // TODO create logic for mouse
   return false;
 }
 bool selectKeyboard(const std::string &keyboard_id) {
-  const auto &avaliable_devs{listDevices()};
-  for (const DeviceInfo &dev : avaliable_devs) {
-    if (keyboard_id == dev.id) {
-      RawDevice raw_dev;
-      raw_dev.open(dev.path);
-      s_active.keyboard.close();
-      s_active.keyboard = raw_dev;
-      return true;
+  for (const DeviceInfo &dev : listDevices()) {
+    if (dev.kind != Kind::Keyboard || dev.id != keyboard_id) {
+      continue;
     }
+    auto kb = std::make_unique<RawKeyboard>();
+    if (!kb->open(dev.path)) {
+      return false;
+    }
+    resyncViaEVIOCGKEY(kb.get());
+    s_active.keyboard = std::move(kb);
+    return true;
   }
   return false;
 }
-
-bool init() {
-  // s_raw_devices = getDevices();
-  if (s_raw_devices.empty()) {
-    std::print(stderr, "Cannot get any devices");
-    return false;
-  }
-  std::vector<RawDevice> raw_mice{};
-  std::vector<RawDevice> raw_keyboards{};
-
-  for (size_t i{0}; i < s_raw_devices.size(); ++i) {
-    const auto &raw_dev = s_raw_devices[i];
-    if (raw_dev.kind == Input::Kind::Mouse) {
-      raw_mice.push_back(raw_dev);
-    }
-    if (raw_dev.kind == Input::Kind::Keyboard) {
-      raw_keyboards.push_back(raw_dev);
-    }
-  }
-
-  resyncViaEVIOCGKEY(selected_keyboard.fd, ks);
-  return true;
+static bool selectFirstKeyboard() {
+  for (const DeviceInfo &d : listDevices())
+    if (d.kind == Kind::Keyboard && selectKeyboard(d.id))
+      return true;
+  return false;
 }
 
-bool isKeyDown(int vk) { return s_state.isDown(vk); };
+bool init(const AppState &app) {
+  // TODO add check for keyboard id selected in cfg for now we gonna just use
+  // firstKeyboard
+  // if (!Input::selectKeyboard(cfg.keyboardId))
+  Input::selectFirstKeyboard();
+}
+
+bool isKeyDown(int vk) {
+  auto *k = s_active.keyboard.get();
+  return k && k->isDown(vk);
+}
+bool pressed(int vk) {
+  auto *k = s_active.keyboard.get();
+  return k && k->pressed(vk);
+}
+bool released(int vk) {
+  auto *k = s_active.keyboard.get();
+  return k && k->released(vk);
+}
 
 void pump() {
-  s_state.beginFrame();
-  for (size_t i = 0; i < s_raw_devices.size();) {
-    if (!drainEvents(s_raw_devices[i].fd, s_state)) {
-      ::close(s_raw_devices[i].fd);
-      s_raw_devices.erase(s_raw_devices.begin() + i);
-      continue;
-    }
-    ++i;
+  auto *kb = s_active.keyboard.get();
+  if (!kb) {
+    return;
+  }
+  kb->beginFrame();
+  if (!drainEvents(kb)) {
+    kb->evDown.reset();
+    kb->commit();
+    s_active.keyboard.reset();
   }
 }
+
+void shutdown() {
+  s_active.keyboard.reset();
+  // s_active.mouse.reset();
+}
+
 } // namespace Input

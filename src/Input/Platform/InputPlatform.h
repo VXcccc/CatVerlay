@@ -20,7 +20,8 @@ bool selectKeyboard(const std::string &keyboard_id);
 
 void pump();
 bool isKeyDown(int vk);
-bool wasPressed();
+bool pressed(int vk);
+bool released(int vk);
 void shutdown();
 
 } // namespace Input
